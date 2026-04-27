@@ -1,7 +1,7 @@
 // app/(dashboard)/requests/page.jsx
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import {
   Users,
   Search,
@@ -10,12 +10,11 @@ import {
   Book,
   Filter,
   CheckCircle2,
-  X,
+  XCircle,
   MoreHorizontal,
   Calendar,
   Eye,
   Check,
-  XCircle,
   RefreshCw,
   FileText,
   Trash2,
@@ -51,22 +50,8 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
+import { requestsData, updateRequestStatus, updateBookCopies, getBookById } from "@/lib/data";
 
-/**
- * requestsData - بيانات الطلبات التجريبية
- */
-const requestsData = [
-  { id: 'REQ-001', member: 'عبدالله السالم', memberId: 'MBR-001', book: 'مقدمة في علم البيانات', bookId: 'BK-101', type: 'استعارة', status: 'مكتمل', date: '2024-01-15', dueDate: '2024-02-15', avatar: 'ع' },
-  { id: 'REQ-002', member: 'فاطمة الزهراء', memberId: 'MBR-002', book: 'تاريخ الأندلس المفقود', bookId: 'BK-102', type: 'استعارة', status: 'قيد الانتظار', date: '2024-01-20', dueDate: '2024-02-20', avatar: 'ف' },
-  { id: 'REQ-003', member: 'يوسف علي', memberId: 'MBR-003', book: 'روائع الأدب العربي', bookId: 'BK-103', type: 'إرجاع', status: 'مكتمل', date: '2024-01-25', dueDate: null, avatar: 'ي' },
-  { id: 'REQ-004', member: 'نورة عبدالله', memberId: 'MBR-004', book: 'أساسيات الفيزياء الحديثة', bookId: 'BK-104', type: 'استعارة', status: 'مرفوض', date: '2024-01-28', dueDate: null, avatar: 'ن' },
-  { id: 'REQ-005', member: 'عمر خالد', memberId: 'MBR-005', book: 'إدارة الوقت والذات', bookId: 'BK-105', type: 'استعارة', status: 'متأخر', date: '2024-01-10', dueDate: '2024-02-10', avatar: 'ع' },
-  { id: 'REQ-006', member: 'سارة أحمد', memberId: 'MBR-006', book: 'فن الحرب', bookId: 'BK-106', type: 'استعارة', status: 'قيد الانتظار', date: '2024-01-30', dueDate: '2024-03-01', avatar: 'س' },
-];
-
-/**
- * RequestStatusBadge Component
- */
 function RequestStatusBadge({ status }) {
   const variants = {
     'مكتمل': { className: 'bg-emerald-100 text-emerald-700 border-emerald-200', icon: CheckCircle2 },
@@ -85,9 +70,6 @@ function RequestStatusBadge({ status }) {
   );
 }
 
-/**
- * RequestTypeBadge Component
- */
 function RequestTypeBadge({ type }) {
   const variants = {
     'استعارة': { className: 'bg-blue-100 text-blue-700 border-blue-200', icon: Book },
@@ -104,9 +86,6 @@ function RequestTypeBadge({ type }) {
   );
 }
 
-/**
- * SimpleDropdown Component
- */
 function SimpleDropdown({ trigger, children, align = "end" }) {
   const [isOpen, setIsOpen] = useState(false);
   const dropdownRef = React.useRef(null);
@@ -164,13 +143,51 @@ export default function RequestsPage() {
   const [statusFilter, setStatusFilter] = useState('all');
   const [viewDialogOpen, setViewDialogOpen] = useState(false);
   const [selectedRequest, setSelectedRequest] = useState(null);
+  const [currentRequests, setCurrentRequests] = useState(requestsData);
 
-  const handleApproveRequest = (requestId) => {
-    toast.success(`تم قبول الطلب ${requestId}`);
+  useEffect(() => {
+    setCurrentRequests([...requestsData]);
+  }, []);
+
+  const handleApproveRequest = (request) => {
+    if (request.type === 'استعارة') {
+      const book = getBookById(request.bookId);
+      if (!book || book.availableCopies <= 0) {
+        toast.error("الكتاب غير متاح حالياً للإعارة");
+        return;
+      }
+      
+      if (updateBookCopies(request.bookId, -1)) {
+        if (updateRequestStatus(request.id, "مكتمل")) {
+          toast.success(`تم قبول طلب استعارة "${request.bookTitle}" بنجاح`);
+          setCurrentRequests([...requestsData]);
+          setViewDialogOpen(false);
+        } else {
+          toast.error("حدث خطأ أثناء قبول الطلب");
+        }
+      } else {
+        toast.error("حدث خطأ أثناء تحديث عدد النسخ");
+      }
+    } else {
+      if (updateRequestStatus(request.id, "مكتمل")) {
+        updateBookCopies(request.bookId, 1);
+        toast.success(`تم قبول طلب إرجاع "${request.bookTitle}" بنجاح`);
+        setCurrentRequests([...requestsData]);
+        setViewDialogOpen(false);
+      } else {
+        toast.error("حدث خطأ أثناء قبول الطلب");
+      }
+    }
   };
 
   const handleRejectRequest = (requestId) => {
-    toast.error(`تم رفض الطلب ${requestId}`);
+    if (updateRequestStatus(requestId, "مرفوض")) {
+      toast.error(`تم رفض الطلب ${requestId}`);
+      setCurrentRequests([...requestsData]);
+      setViewDialogOpen(false);
+    } else {
+      toast.error("حدث خطأ أثناء رفض الطلب");
+    }
   };
 
   const handleViewRequest = (request) => {
@@ -178,15 +195,22 @@ export default function RequestsPage() {
     setViewDialogOpen(true);
   };
 
-  const filteredRequests = requestsData.filter(request => {
+  const filteredRequests = currentRequests.filter(request => {
     const matchesSearch = searchQuery === '' || 
-                         request.member.includes(searchQuery) || 
-                         request.book.includes(searchQuery) ||
+                         request.memberName.includes(searchQuery) || 
+                         request.bookTitle.includes(searchQuery) ||
                          request.id.includes(searchQuery);
     const matchesType = typeFilter === 'all' || request.type === typeFilter;
     const matchesStatus = statusFilter === 'all' || request.status === statusFilter;
     return matchesSearch && matchesType && matchesStatus;
   });
+
+  const requestsStats = {
+    total: currentRequests.length,
+    pending: currentRequests.filter(r => r.status === 'قيد الانتظار').length,
+    completed: currentRequests.filter(r => r.status === 'مكتمل').length,
+    rejected: currentRequests.filter(r => r.status === 'مرفوض').length,
+  };
 
   return (
     <>
@@ -197,14 +221,64 @@ export default function RequestsPage() {
         <p className="text-muted-foreground">متابعة وإدارة طلبات استعارة وإرجاع الكتب</p>
       </div>
 
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+        <Card className="bg-blue-50 border-blue-200">
+          <CardContent className="p-4">
+            <div className="flex justify-between items-center">
+              <div>
+                <p className="text-sm text-blue-600">إجمالي الطلبات</p>
+                <p className="text-2xl font-bold text-blue-700">{requestsStats.total}</p>
+              </div>
+              <FileText className="w-8 h-8 text-blue-500" />
+            </div>
+          </CardContent>
+        </Card>
+        <Card className="bg-amber-50 border-amber-200">
+          <CardContent className="p-4">
+            <div className="flex justify-between items-center">
+              <div>
+                <p className="text-sm text-amber-600">قيد الانتظار</p>
+                <p className="text-2xl font-bold text-amber-700">{requestsStats.pending}</p>
+              </div>
+              <Clock className="w-8 h-8 text-amber-500" />
+            </div>
+          </CardContent>
+        </Card>
+        <Card className="bg-emerald-50 border-emerald-200">
+          <CardContent className="p-4">
+            <div className="flex justify-between items-center">
+              <div>
+                <p className="text-sm text-emerald-600">مكتملة</p>
+                <p className="text-2xl font-bold text-emerald-700">{requestsStats.completed}</p>
+              </div>
+              <CheckCircle2 className="w-8 h-8 text-emerald-500" />
+            </div>
+          </CardContent>
+        </Card>
+        <Card className="bg-red-50 border-red-200">
+          <CardContent className="p-4">
+            <div className="flex justify-between items-center">
+              <div>
+                <p className="text-sm text-red-600">مرفوضة</p>
+                <p className="text-2xl font-bold text-red-700">{requestsStats.rejected}</p>
+              </div>
+              <XCircle className="w-8 h-8 text-red-500" />
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+
       <div className="flex flex-wrap gap-4 mb-8">
-        <Button variant="outline">
-          <FileText className="w-4 h-4 ml-2" />
-          تقرير الطلبات
+        <Button variant="outline" onClick={() => {
+          setSearchQuery('');
+          setTypeFilter('all');
+          setStatusFilter('all');
+        }}>
+          <Filter className="w-4 h-4 ml-2" />
+          إعادة تعيين الفلاتر
         </Button>
       </div>
 
-      {/* Dialog لعرض تفاصيل الطلب */}
       <Dialog open={viewDialogOpen} onOpenChange={setViewDialogOpen}>
         <DialogContent className="sm:max-w-2xl">
           <DialogHeader>
@@ -236,7 +310,7 @@ export default function RequestsPage() {
                         <AvatarFallback className="text-white text-lg">{selectedRequest.avatar}</AvatarFallback>
                       </Avatar>
                       <div>
-                        <p className="font-semibold text-gray-900 text-lg">{selectedRequest.member}</p>
+                        <p className="font-semibold text-gray-900 text-lg">{selectedRequest.memberName}</p>
                         <p className="text-sm text-muted-foreground">الرقم: {selectedRequest.memberId}</p>
                       </div>
                     </div>
@@ -250,7 +324,7 @@ export default function RequestsPage() {
                   </Label>
                   <div className="p-4 bg-gray-50 rounded-lg border border-gray-100 h-full flex items-center">
                     <div>
-                      <p className="font-semibold text-gray-900 text-lg">{selectedRequest.book}</p>
+                      <p className="font-semibold text-gray-900 text-lg">{selectedRequest.bookTitle}</p>
                       <p className="text-sm text-muted-foreground">الرقم: {selectedRequest.bookId}</p>
                     </div>
                   </div>
@@ -311,7 +385,7 @@ export default function RequestsPage() {
                 <div className="flex gap-3 pt-4 border-t mt-2">
                   <Button 
                     className="flex-1 bg-emerald-600 hover:bg-emerald-700"
-                    onClick={() => handleApproveRequest(selectedRequest.id)}
+                    onClick={() => handleApproveRequest(selectedRequest)}
                   >
                     <Check className="w-4 h-4 ml-2" />
                     قبول الطلب
@@ -334,7 +408,6 @@ export default function RequestsPage() {
         </DialogContent>
       </Dialog>
 
-      {/* بطاقة الفلاتر */}
       <Card className="mb-8">
         <CardContent className="p-6">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -382,11 +455,10 @@ export default function RequestsPage() {
         </CardContent>
       </Card>
 
-      {/* جدول عرض الطلبات */}
       <Card>
         <CardHeader className="pb-3">
           <CardTitle>قائمة الطلبات</CardTitle>
-          <CardDescription>عرض {filteredRequests.length} طلب من إجمالي {requestsData.length} طلب</CardDescription>
+          <CardDescription>عرض {filteredRequests.length} طلب من إجمالي {currentRequests.length} طلب</CardDescription>
         </CardHeader>
         <CardContent>
           <div className="rounded-md border">
@@ -412,12 +484,12 @@ export default function RequestsPage() {
                           <AvatarFallback className="text-white text-xs">{request.avatar}</AvatarFallback>
                         </Avatar>
                         <div>
-                          <div className="font-medium">{request.member}</div>
-                          <div className="text-xs text-muted-foreground md:hidden">{request.book}</div>
+                          <div className="font-medium">{request.memberName}</div>
+                          <div className="text-xs text-muted-foreground md:hidden">{request.bookTitle}</div>
                         </div>
                       </div>
                     </TableCell>
-                    <TableCell className="hidden md:table-cell text-muted-foreground">{request.book}</TableCell>
+                    <TableCell className="hidden md:table-cell text-muted-foreground">{request.bookTitle}</TableCell>
                     <TableCell className="hidden md:table-cell">
                       <RequestTypeBadge type={request.type} />
                     </TableCell>
@@ -440,7 +512,7 @@ export default function RequestsPage() {
                         </SimpleDropdownItem>
                         {request.status === 'قيد الانتظار' && (
                           <>
-                            <SimpleDropdownItem onClick={() => handleApproveRequest(request.id)}>
+                            <SimpleDropdownItem onClick={() => handleApproveRequest(request)}>
                               <Check className="w-4 h-4 ml-2 text-emerald-600" />
                               قبول
                             </SimpleDropdownItem>
@@ -462,6 +534,12 @@ export default function RequestsPage() {
               </TableBody>
             </Table>
           </div>
+          {filteredRequests.length === 0 && (
+            <div className="text-center py-8">
+              <FileText className="w-12 h-12 text-gray-300 mx-auto mb-3" />
+              <p className="text-muted-foreground">لا توجد طلبات تطابق معايير البحث</p>
+            </div>
+          )}
         </CardContent>
       </Card>
     </>

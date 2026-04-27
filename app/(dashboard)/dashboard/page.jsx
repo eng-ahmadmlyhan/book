@@ -33,9 +33,6 @@ import {
 import { Button } from "@/components/ui/button";
 import { ChevronLeft } from "lucide-react";
 
-/**
- * activityData - بيانات نشاط المكتبة خلال الشهر
- */
 const activityData = [
   { day: "01", borrowed: 45, returned: 30 },
   { day: "05", borrowed: 52, returned: 38 },
@@ -46,9 +43,6 @@ const activityData = [
   { day: "30", borrowed: 95, returned: 72 },
 ];
 
-/**
- * booksDistribution - توزيع الكتب حسب التصنيفات
- */
 const booksDistribution = [
   { category: "تكنولوجيا", count: 2450, percentage: 98, color: "bg-orange-500" },
   { category: "أدبي", count: 1890, percentage: 75.6, color: "bg-teal-500" },
@@ -57,9 +51,6 @@ const booksDistribution = [
   { category: "روايات", count: 980, percentage: 39.2, color: "bg-orange-400" },
 ];
 
-/**
- * recentOrders - بيانات الطلبات الأخيرة
- */
 const recentOrders = [
   {
     id: "ORD-9921",
@@ -108,9 +99,6 @@ const recentOrders = [
   },
 ];
 
-/**
- * StatCard Component - بطاقة إحصائية
- */
 function StatCard({ title, value, trend, trendValue, icon: Icon, color }) {
   const bgColorClass = `bg-${color}-50`;
   const textColorClass = `text-${color}-500`;

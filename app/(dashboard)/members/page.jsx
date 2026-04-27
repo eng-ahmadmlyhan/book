@@ -54,9 +54,6 @@ import {
 } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 
-/**
- * membersData - بيانات الأعضاء التجريبية
- */
 const membersData = [
   { id: 'MBR-001', name: 'عبدالله السالم', email: 'abdullah@example.com', phone: '0501234580', membershipType: 'ذهبي', status: 'نشط', joinDate: '2024-01-10', borrowedBooks: 12, avatar: 'ع' },
   { id: 'MBR-002', name: 'فاطمة الزهراء', email: 'fatima@example.com', phone: '0501234581', membershipType: 'فضي', status: 'نشط', joinDate: '2024-02-15', borrowedBooks: 8, avatar: 'ف' },
@@ -65,9 +62,6 @@ const membersData = [
   { id: 'MBR-005', name: 'عمر خالد', email: 'omar@example.com', phone: '0501234584', membershipType: 'فضي', status: 'نشط', joinDate: '2024-04-01', borrowedBooks: 15, avatar: 'ع' },
 ];
 
-/**
- * MemberStatusBadge Component
- */
 function MemberStatusBadge({ status }) {
   const variants = {
     'نشط': { className: 'bg-emerald-100 text-emerald-700 border-emerald-200', icon: CheckCircle2 },
@@ -84,9 +78,6 @@ function MemberStatusBadge({ status }) {
   );
 }
 
-/**
- * MembershipBadge Component
- */
 function MembershipBadge({ type }) {
   const variants = {
     'ذهبي': { className: 'bg-amber-100 text-amber-700 border-amber-200', icon: Star },
@@ -104,9 +95,6 @@ function MembershipBadge({ type }) {
   );
 }
 
-/**
- * SimpleDropdown Component
- */
 function SimpleDropdown({ trigger, children, align = "end" }) {
   const [isOpen, setIsOpen] = useState(false);
   const dropdownRef = React.useRef(null);
@@ -217,7 +205,6 @@ export default function MembersPage() {
         </Button>
       </div>
 
-      {/* Dialog لإضافة عضو جديد */}
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
@@ -296,7 +283,6 @@ export default function MembersPage() {
         </DialogContent>
       </Dialog>
 
-      {/* Dialog لعرض بيانات العضو */}
       <Dialog open={viewDialogOpen} onOpenChange={setViewDialogOpen}>
         <DialogContent className="sm:max-w-lg">
           <DialogHeader>
@@ -362,7 +348,6 @@ export default function MembersPage() {
         </DialogContent>
       </Dialog>
 
-      {/* بطاقة الفلاتر */}
       <Card className="mb-8">
         <CardContent className="p-6">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -409,7 +394,6 @@ export default function MembersPage() {
         </CardContent>
       </Card>
 
-      {/* جدول عرض الأعضاء */}
       <Card>
         <CardHeader className="pb-3">
           <CardTitle>قائمة الأعضاء</CardTitle>

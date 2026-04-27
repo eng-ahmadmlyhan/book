@@ -1,7 +1,7 @@
 // app/(dashboard)/layout.jsx
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { useRouter, usePathname } from "next/navigation";
 import {
   Users,
@@ -20,50 +20,53 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Toaster, toast } from "sonner";
 
-/**
- * DashboardLayout Component - التخطيط المشترك لجميع صفحات لوحة التحكم
- * يحتوي على القائمة الجانبية (Sidebar) والهيدر (Header) وشريط الحالة
- * @param {Object} props - خصائص المكون
- * @param {React.ReactNode} props.children - محتوى الصفحة الحالية
- * @returns {JSX.Element} - التخطيط المتكامل للوحة التحكم
- */
 export default function DashboardLayout({ children }) {
   const router = useRouter();
-  const pathname = usePathname(); // المسار الحالي لتحديد العنصر النشط في القائمة
+  const pathname = usePathname();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [user, setUser] = useState(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const isCheckingRef = useRef(false);
 
-  /**
-   * useEffect - التحقق من حالة تسجيل الدخول عند تحميل الصفحة
-   * إذا لم يكن المستخدم مسجل الدخول، يتم إعادة التوجيه إلى صفحة تسجيل الدخول
-   */
   useEffect(() => {
-    const storedUser = localStorage.getItem("user");
-    if (!storedUser) {
-      // عدم وجود مستخدم -> إعادة توجيه إلى صفحة تسجيل الدخول
-      router.push("/login");
-    } else {
-      setUser(JSON.parse(storedUser));
-    }
+    if (isCheckingRef.current) return;
+    isCheckingRef.current = true;
+
+    const checkAuth = () => {
+      try {
+        const storedUser = localStorage.getItem("user");
+        
+        if (!storedUser) {
+          router.replace("/");
+          return;
+        }
+        
+        const userData = JSON.parse(storedUser);
+        setUser(userData);
+        setIsLoading(false);
+      } catch (error) {
+        console.error("Auth check error:", error);
+        router.replace("/");
+      }
+    };
+
+    const timer = setTimeout(checkAuth, 0);
+    
+    return () => {
+      clearTimeout(timer);
+      isCheckingRef.current = false;
+    };
   }, [router]);
 
-  /**
-   * handleLogout - معالج تسجيل الخروج
-   * يقوم بمسح بيانات المستخدم من localStorage وإعادة التوجيه إلى صفحة تسجيل الدخول
-   */
   const handleLogout = () => {
     localStorage.removeItem("user");
     localStorage.removeItem("rememberMe");
     toast.success("تم تسجيل الخروج بنجاح");
     setTimeout(() => {
-      router.push("/login");
-    }, 1000);
+      router.replace("/");
+    }, 500);
   };
 
-  /**
-   * menuItems - قائمة عناصر القائمة الرئيسية
-   * كل عنصر يحتوي على: أيقونة، تسمية، رابط الصفحة
-   */
   const menuItems = [
     { icon: LayoutDashboard, label: "لوحة القيادة", href: "/dashboard" },
     { icon: Book, label: "الكتب", href: "/books" },
@@ -72,11 +75,6 @@ export default function DashboardLayout({ children }) {
     { icon: ShoppingCart, label: "الطلبات", href: "/requests" },
   ];
 
-  /**
-   * isActive - التحقق من أن العنصر الحالي نشط بناءً على المسار
-   * @param {string} href - رابط العنصر
-   * @returns {boolean} - هل العنصر نشط أم لا
-   */
   const isActive = (href) => {
     if (href === "/dashboard") {
       return pathname === "/dashboard";
@@ -84,8 +82,7 @@ export default function DashboardLayout({ children }) {
     return pathname.startsWith(href);
   };
 
-  // عرض شاشة تحميل بسيطة أثناء التحقق من حالة تسجيل الدخول
-  if (!user) {
+  if (isLoading) {
     return (
       <div className="min-h-screen bg-gray-50 flex items-center justify-center" dir="rtl">
         <div className="text-center">
@@ -96,25 +93,22 @@ export default function DashboardLayout({ children }) {
     );
   }
 
-  // الحصول على الحرف الأول من اسم المستخدم للصورة الرمزية
+  if (!user) {
+    return null;
+  }
+
   const userInitial = user.name ? user.name.charAt(0) : "ع";
 
   return (
     <div className="min-h-screen bg-gray-50/50" dir="rtl">
       <Toaster position="top-center" richColors />
 
-      {/* 
-        القائمة الجانبية (Sidebar)
-        - في الشاشات الصغيرة: تظهر عند الضغط على زر القائمة
-        - في الشاشات الكبيرة: تظهر بشكل دائم على اليمين
-      */}
       <aside
         className={`fixed top-0 right-0 z-50 h-screen transition-all duration-300 ${
           sidebarOpen ? "translate-x-0" : "translate-x-full"
         } w-80 bg-white border-l border-gray-200 shadow-xl md:translate-x-0 md:w-64`}
       >
         <div className="flex flex-col h-full">
-          {/* رأس القائمة الجانبية - الشعار والعنوان */}
           <div className="p-6 border-b">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-3">
@@ -126,7 +120,6 @@ export default function DashboardLayout({ children }) {
                   <p className="text-xs text-gray-500">إدارة ذكية</p>
                 </div>
               </div>
-              {/* زر إغلاق القائمة الجانبية (يظهر فقط في الشاشات الصغيرة) */}
               <Button
                 variant="ghost"
                 size="icon"
@@ -138,7 +131,6 @@ export default function DashboardLayout({ children }) {
             </div>
           </div>
 
-          {/* منطقة القابلة للتمرير - تحتوي على قائمة الروابط الرئيسية */}
           <ScrollArea className="flex-1 py-4">
             <div className="px-3 space-y-1">
               {menuItems.map((item, index) => (
@@ -146,7 +138,11 @@ export default function DashboardLayout({ children }) {
                   key={index}
                   href={item.href}
                   className="block"
-                  onClick={() => setSidebarOpen(false)}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    setSidebarOpen(false);
+                    router.push(item.href);
+                  }}
                 >
                   <Button
                     variant={isActive(item.href) ? "default" : "ghost"}
@@ -162,14 +158,7 @@ export default function DashboardLayout({ children }) {
             </div>
           </ScrollArea>
 
-          {/* أسفل القائمة الجانبية - إعدادات وتسجيل خروج */}
           <div className="p-4 border-t space-y-2">
-            <a href="/dashboard/settings" className="block" onClick={() => setSidebarOpen(false)}>
-              <Button variant="ghost" className="w-full justify-start gap-3">
-                <Settings className="w-4 h-4" />
-                الإعدادات
-              </Button>
-            </a>
             <Button
               variant="ghost"
               className="w-full justify-start gap-3 text-red-600 hover:text-red-700 hover:bg-red-50"
@@ -182,13 +171,10 @@ export default function DashboardLayout({ children }) {
         </div>
       </aside>
 
-      {/* المحتوى الرئيسي للصفحة - يتحرك لليمين عند ظهور القائمة الجانبية في الشاشات الكبيرة */}
       <div className="md:mr-64">
-        {/* الهيدر - شريط العلوي */}
         <header className="bg-white border-b sticky top-0 z-40 shadow-sm">
           <div className="flex items-center justify-between px-6 py-4">
             <div className="flex items-center gap-4">
-              {/* زر فتح/إغلاق القائمة الجانبية للشاشات الصغيرة */}
               <Button
                 variant="ghost"
                 size="icon"
@@ -197,34 +183,29 @@ export default function DashboardLayout({ children }) {
               >
                 <Menu className="w-5 h-5" />
               </Button>
-              {/* معلومات المستخدم الحالي */}
-              <div className="flex items-center gap-3">
-                <Avatar className="w-10 h-10 bg-gradient-to-br from-blue-400 to-blue-600">
-                  <AvatarFallback className="bg-transparent text-white">
-                    {userInitial}
-                  </AvatarFallback>
-                </Avatar>
-                <div>
-                  <p className="font-medium text-gray-900 text-sm">{user.name}</p>
-                  <p className="text-xs text-muted-foreground">{user.role}</p>
-                </div>
+            </div>
+            <div className="flex items-center gap-3">
+              <Avatar className="w-10 h-10 bg-gradient-to-br from-blue-400 to-blue-600">
+                <AvatarFallback className="bg-transparent text-white">
+                  {userInitial}
+                </AvatarFallback>
+              </Avatar>
+              <div>
+                <p className="font-medium text-gray-900 text-sm">{user.name}</p>
+                <p className="text-xs text-muted-foreground">{user.role || user.userType}</p>
               </div>
             </div>
-            <div></div> {/* عنصر فارغ للمحاذاة */}
           </div>
         </header>
 
-        {/* المحتوى الرئيسي - يتم تمرير الصفحات هنا */}
         <main className="p-6">
           {children}
-          {/* تذييل الصفحة - حقوق النشر */}
           <footer className="mt-8 text-center text-sm text-muted-foreground py-4 border-t border-gray-200">
             نظام إدارة المكتبة الذكي. جميع الحقوق محفوظة © 2026
           </footer>
         </main>
       </div>
 
-      {/* طبقة الخلفية المظللة عند فتح القائمة الجانبية في الشاشات الصغيرة */}
       {sidebarOpen && (
         <div
           className="fixed inset-0 bg-black/50 z-40 md:hidden"

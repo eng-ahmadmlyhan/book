@@ -49,9 +49,6 @@ import {
 import { Label } from "@/components/ui/label";
 import { ChevronLeft } from "lucide-react";
 
-/**
- * booksData - بيانات الكتب التجريبية
- */
 const booksData = [
   { id: "BK-101", title: "مقدمة في علم البيانات", author: "د. خالد المنصور", category: "تكنولوجيا", status: "متاح" },
   { id: "BK-102", title: "تاريخ الأندلس المفقود", author: "أحمد صالح", category: "تاريخ", status: "معار" },
@@ -61,9 +58,6 @@ const booksData = [
   { id: "BK-106", title: "فن الحرب", author: "سون تزو", category: "فلسفة", status: "معار" },
 ];
 
-/**
- * BookStatusBadge Component
- */
 function BookStatusBadge({ status }) {
   const variants = {
     متاح: { className: "bg-emerald-100 text-emerald-700 border-emerald-200", icon: CheckCircle2 },
@@ -81,9 +75,6 @@ function BookStatusBadge({ status }) {
   );
 }
 
-/**
- * SimpleDropdown Component
- */
 function SimpleDropdown({ trigger, children, align = "end" }) {
   const [isOpen, setIsOpen] = useState(false);
   const dropdownRef = React.useRef(null);

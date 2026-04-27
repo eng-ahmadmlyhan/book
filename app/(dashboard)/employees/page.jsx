@@ -54,9 +54,6 @@ import {
 } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 
-/**
- * employeesData - بيانات الموظفين التجريبية
- */
 const employeesData = [
   { id: 'EMP-001', name: 'أحمد محمد', email: 'ahmed@library.com', phone: '0501234567', role: 'مدير النظام', status: 'نشط', joinDate: '2024-01-15', avatar: 'أ' },
   { id: 'EMP-002', name: 'سارة أحمد', email: 'sara@library.com', phone: '0501234568', role: 'أمين مكتبة', status: 'نشط', joinDate: '2024-02-20', avatar: 'س' },
@@ -65,9 +62,6 @@ const employeesData = [
   { id: 'EMP-005', name: 'خالد يوسف', email: 'khaled@library.com', phone: '0501234571', role: 'مسؤول إعارة', status: 'غير نشط', joinDate: '2024-01-30', avatar: 'خ' },
 ];
 
-/**
- * EmployeeStatusBadge Component
- */
 function EmployeeStatusBadge({ status }) {
   const variants = {
     'نشط': { className: 'bg-emerald-100 text-emerald-700 border-emerald-200', icon: CheckCircle2 },
@@ -85,9 +79,6 @@ function EmployeeStatusBadge({ status }) {
   );
 }
 
-/**
- * SimpleDropdown Component
- */
 function SimpleDropdown({ trigger, children, align = "end" }) {
   const [isOpen, setIsOpen] = useState(false);
   const dropdownRef = React.useRef(null);
@@ -203,7 +194,6 @@ export default function EmployeesPage() {
         </Button>
       </div>
 
-      {/* Dialog لإضافة موظف جديد */}
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
@@ -283,7 +273,6 @@ export default function EmployeesPage() {
         </DialogContent>
       </Dialog>
 
-      {/* Dialog لعرض بيانات الموظف */}
       <Dialog open={viewDialogOpen} onOpenChange={setViewDialogOpen}>
         <DialogContent className="sm:max-w-lg">
           <DialogHeader>
@@ -345,7 +334,6 @@ export default function EmployeesPage() {
         </DialogContent>
       </Dialog>
 
-      {/* بطاقة الفلاتر */}
       <Card className="mb-8">
         <CardContent className="p-6">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -393,7 +381,6 @@ export default function EmployeesPage() {
         </CardContent>
       </Card>
 
-      {/* جدول عرض الموظفين */}
       <Card>
         <CardHeader className="pb-3">
           <CardTitle>قائمة الموظفين</CardTitle>
