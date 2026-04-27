@@ -1,25 +1,28 @@
 // app/(dashboard)/requests/page.jsx
 "use client";
 
+// استيراد React و hooks المطلوبة
 import React, { useState, useEffect } from "react";
+// استيراد الأيقونات من Lucide React
 import {
-  Users,
-  Search,
-  Clock,
-  AlertCircle,
-  Book,
-  Filter,
-  CheckCircle2,
-  XCircle,
-  MoreHorizontal,
-  Calendar,
-  Eye,
-  Check,
-  RefreshCw,
-  FileText,
-  Trash2,
+  Users,          // أيقونة المستخدمين (للعضو)
+  Search,         // أيقونة البحث
+  Clock,          // أيقونة الساعة (للطلبات قيد الانتظار)
+  AlertCircle,    // أيقونة تنبيه (للطلبات المتأخرة)
+  Book,           // أيقونة الكتاب
+  Filter,         // أيقونة الفلتر
+  CheckCircle2,   // أيقونة علامة صح (للطلبات المكتملة)
+  XCircle,        // أيقونة علامة خطأ (للطلبات المرفوضة)
+  MoreHorizontal, // أيقونة القائمة (ثلاث نقاط)
+  Calendar,       // أيقونة التقويم (للتاريخ)
+  Eye,            // أيقونة عرض التفاصيل
+  Check,          // أيقونة علامة صح (لقبول الطلب)
+  RefreshCw,      // أيقونة إعادة (للإرجاع)
+  FileText,       // أيقونة ملف نصي (للإحصائيات)
+  Trash2,         // أيقونة سلة المهملات (للحذف)
 } from "lucide-react";
 
+// استيراد مكونات UI
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -50,9 +53,12 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
+// استيراد دوال البيانات
 import { requestsData, updateRequestStatus, updateBookCopies, getBookById } from "@/lib/data";
 
+// ========== مكون عرض شارة حالة الطلب ==========
 function RequestStatusBadge({ status }) {
+  // تعريف أشكال الشارة حسب حالة الطلب
   const variants = {
     'مكتمل': { className: 'bg-emerald-100 text-emerald-700 border-emerald-200', icon: CheckCircle2 },
     'قيد الانتظار': { className: 'bg-amber-100 text-amber-700 border-amber-200', icon: Clock },
@@ -70,6 +76,7 @@ function RequestStatusBadge({ status }) {
   );
 }
 
+// ========== مكون عرض شارة نوع الطلب ==========
 function RequestTypeBadge({ type }) {
   const variants = {
     'استعارة': { className: 'bg-blue-100 text-blue-700 border-blue-200', icon: Book },
@@ -86,10 +93,12 @@ function RequestTypeBadge({ type }) {
   );
 }
 
+// ========== مكون القائمة المنسدلة البسيطة ==========
 function SimpleDropdown({ trigger, children, align = "end" }) {
   const [isOpen, setIsOpen] = useState(false);
   const dropdownRef = React.useRef(null);
 
+  // إغلاق القائمة عند النقر خارجها
   React.useEffect(() => {
     const handleClickOutside = (event) => {
       if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
@@ -118,6 +127,7 @@ function SimpleDropdown({ trigger, children, align = "end" }) {
   );
 }
 
+// ========== مكون عنصر القائمة المنسدلة ==========
 function SimpleDropdownItem({ children, onClick, className }) {
   return (
     <div
@@ -133,23 +143,29 @@ function SimpleDropdownItem({ children, onClick, className }) {
   );
 }
 
+// ========== مكون فاصل القائمة المنسدلة ==========
 function SimpleDropdownSeparator() {
   return <div className="-mx-1 my-1 h-px bg-gray-200" />;
 }
 
+// ========== المكون الرئيسي لصفحة إدارة الطلبات ==========
 export default function RequestsPage() {
-  const [searchQuery, setSearchQuery] = useState('');
-  const [typeFilter, setTypeFilter] = useState('all');
-  const [statusFilter, setStatusFilter] = useState('all');
-  const [viewDialogOpen, setViewDialogOpen] = useState(false);
-  const [selectedRequest, setSelectedRequest] = useState(null);
-  const [currentRequests, setCurrentRequests] = useState(requestsData);
+  // ========== تعريف المتغيرات والحالات ==========
+  const [searchQuery, setSearchQuery] = useState('');      // نص البحث
+  const [typeFilter, setTypeFilter] = useState('all');     // فلتر نوع الطلب
+  const [statusFilter, setStatusFilter] = useState('all'); // فلتر حالة الطلب
+  const [viewDialogOpen, setViewDialogOpen] = useState(false); // حالة نافذة التفاصيل
+  const [selectedRequest, setSelectedRequest] = useState(null); // الطلب المحدد
+  const [currentRequests, setCurrentRequests] = useState(requestsData); // قائمة الطلبات
 
+  // ========== تحديث قائمة الطلبات عند تحميل الصفحة ==========
   useEffect(() => {
     setCurrentRequests([...requestsData]);
   }, []);
 
+  // ========== دالة قبول الطلب ==========
   const handleApproveRequest = (request) => {
+    // حالة استعارة: التحقق من توفر الكتاب وتقليل عدد النسخ
     if (request.type === 'استعارة') {
       const book = getBookById(request.bookId);
       if (!book || book.availableCopies <= 0) {
@@ -168,7 +184,9 @@ export default function RequestsPage() {
       } else {
         toast.error("حدث خطأ أثناء تحديث عدد النسخ");
       }
-    } else {
+    } 
+    // حالة إرجاع: زيادة عدد النسخ المتاحة
+    else {
       if (updateRequestStatus(request.id, "مكتمل")) {
         updateBookCopies(request.bookId, 1);
         toast.success(`تم قبول طلب إرجاع "${request.bookTitle}" بنجاح`);
@@ -180,6 +198,7 @@ export default function RequestsPage() {
     }
   };
 
+  // ========== دالة رفض الطلب ==========
   const handleRejectRequest = (requestId) => {
     if (updateRequestStatus(requestId, "مرفوض")) {
       toast.error(`تم رفض الطلب ${requestId}`);
@@ -190,11 +209,13 @@ export default function RequestsPage() {
     }
   };
 
+  // ========== دالة عرض تفاصيل الطلب ==========
   const handleViewRequest = (request) => {
     setSelectedRequest(request);
     setViewDialogOpen(true);
   };
 
+  // ========== تصفية الطلبات بناءً على معايير البحث ==========
   const filteredRequests = currentRequests.filter(request => {
     const matchesSearch = searchQuery === '' || 
                          request.memberName.includes(searchQuery) || 
@@ -205,23 +226,28 @@ export default function RequestsPage() {
     return matchesSearch && matchesType && matchesStatus;
   });
 
+  // ========== إحصائيات الطلبات ==========
   const requestsStats = {
-    total: currentRequests.length,
-    pending: currentRequests.filter(r => r.status === 'قيد الانتظار').length,
-    completed: currentRequests.filter(r => r.status === 'مكتمل').length,
-    rejected: currentRequests.filter(r => r.status === 'مرفوض').length,
+    total: currentRequests.length,                                                    // إجمالي الطلبات
+    pending: currentRequests.filter(r => r.status === 'قيد الانتظار').length,        // قيد الانتظار
+    completed: currentRequests.filter(r => r.status === 'مكتمل').length,             // مكتملة
+    rejected: currentRequests.filter(r => r.status === 'مرفوض').length,             // مرفوضة
   };
 
+  // ========== واجهة المستخدم ==========
   return (
     <>
       <Toaster position="top-center" richColors />
 
+      {/* عنوان الصفحة */}
       <div className="mb-8">
         <h1 className="text-3xl font-bold text-gray-900 mb-2">إدارة الطلبات</h1>
         <p className="text-muted-foreground">متابعة وإدارة طلبات استعارة وإرجاع الكتب</p>
       </div>
 
+      {/* ========== بطاقات الإحصائيات ========== */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+        {/* إجمالي الطلبات */}
         <Card className="bg-blue-50 border-blue-200">
           <CardContent className="p-4">
             <div className="flex justify-between items-center">
@@ -233,6 +259,7 @@ export default function RequestsPage() {
             </div>
           </CardContent>
         </Card>
+        {/* قيد الانتظار */}
         <Card className="bg-amber-50 border-amber-200">
           <CardContent className="p-4">
             <div className="flex justify-between items-center">
@@ -244,6 +271,7 @@ export default function RequestsPage() {
             </div>
           </CardContent>
         </Card>
+        {/* مكتملة */}
         <Card className="bg-emerald-50 border-emerald-200">
           <CardContent className="p-4">
             <div className="flex justify-between items-center">
@@ -255,6 +283,7 @@ export default function RequestsPage() {
             </div>
           </CardContent>
         </Card>
+        {/* مرفوضة */}
         <Card className="bg-red-50 border-red-200">
           <CardContent className="p-4">
             <div className="flex justify-between items-center">
@@ -268,6 +297,7 @@ export default function RequestsPage() {
         </Card>
       </div>
 
+      {/* زر إعادة تعيين الفلاتر */}
       <div className="flex flex-wrap gap-4 mb-8">
         <Button variant="outline" onClick={() => {
           setSearchQuery('');
@@ -279,6 +309,7 @@ export default function RequestsPage() {
         </Button>
       </div>
 
+      {/* ========== نافذة تفاصيل الطلب (Dialog) ========== */}
       <Dialog open={viewDialogOpen} onOpenChange={setViewDialogOpen}>
         <DialogContent className="sm:max-w-2xl">
           <DialogHeader>
@@ -287,6 +318,7 @@ export default function RequestsPage() {
           </DialogHeader>
           {selectedRequest && (
             <div className="space-y-6 py-4">
+              {/* رقم الطلب والتاريخ والحالة */}
               <div className="flex items-center justify-between pb-4 border-b">
                 <div>
                   <h3 className="text-2xl font-bold text-gray-900">{selectedRequest.id}</h3>
@@ -298,7 +330,9 @@ export default function RequestsPage() {
                 <RequestStatusBadge status={selectedRequest.status} />
               </div>
 
+              {/* معلومات العضو والكتاب */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                {/* معلومات العضو */}
                 <div className="space-y-2">
                   <Label className="text-muted-foreground flex items-center gap-2 text-sm">
                     <Users className="w-4 h-4" />
@@ -317,6 +351,7 @@ export default function RequestsPage() {
                   </div>
                 </div>
 
+                {/* معلومات الكتاب */}
                 <div className="space-y-2">
                   <Label className="text-muted-foreground flex items-center gap-2 text-sm">
                     <Book className="w-4 h-4" />
@@ -331,7 +366,9 @@ export default function RequestsPage() {
                 </div>
               </div>
 
+              {/* نوع الطلب وحالة الطلب والتواريخ */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                {/* نوع الطلب */}
                 <div className="space-y-2">
                   <Label className="text-muted-foreground flex items-center gap-2 text-sm">
                     <FileText className="w-4 h-4" />
@@ -342,6 +379,7 @@ export default function RequestsPage() {
                   </div>
                 </div>
 
+                {/* حالة الطلب */}
                 <div className="space-y-2">
                   <Label className="text-muted-foreground flex items-center gap-2 text-sm">
                     <AlertCircle className="w-4 h-4" />
@@ -352,6 +390,7 @@ export default function RequestsPage() {
                   </div>
                 </div>
 
+                {/* تاريخ الطلب */}
                 <div className="space-y-2">
                   <Label className="text-muted-foreground flex items-center gap-2 text-sm">
                     <Calendar className="w-4 h-4" />
@@ -362,6 +401,7 @@ export default function RequestsPage() {
                   </div>
                 </div>
 
+                {/* تاريخ الإرجاع المتوقع (إذا موجود) */}
                 {selectedRequest.dueDate && (
                   <div className="space-y-2">
                     <Label className="text-muted-foreground flex items-center gap-2 text-sm">
@@ -381,6 +421,7 @@ export default function RequestsPage() {
                 )}
               </div>
 
+              {/* أزرار قبول/رفض الطلب (للطلبات قيد الانتظار فقط) */}
               {selectedRequest.status === 'قيد الانتظار' && (
                 <div className="flex gap-3 pt-4 border-t mt-2">
                   <Button 
@@ -408,9 +449,11 @@ export default function RequestsPage() {
         </DialogContent>
       </Dialog>
 
+      {/* ========== بطاقة الفلترة والبحث ========== */}
       <Card className="mb-8">
         <CardContent className="p-6">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            {/* حقل البحث */}
             <div>
               <Label className="text-sm font-medium mb-2 block">البحث</Label>
               <div className="relative">
@@ -423,6 +466,7 @@ export default function RequestsPage() {
                 />
               </div>
             </div>
+            {/* فلتر نوع الطلب */}
             <div>
               <Label className="text-sm font-medium mb-2 block">نوع الطلب</Label>
               <Select value={typeFilter} onValueChange={setTypeFilter}>
@@ -436,6 +480,7 @@ export default function RequestsPage() {
                 </SelectContent>
               </Select>
             </div>
+            {/* فلتر حالة الطلب */}
             <div>
               <Label className="text-sm font-medium mb-2 block">الحالة</Label>
               <Select value={statusFilter} onValueChange={setStatusFilter}>
@@ -455,6 +500,7 @@ export default function RequestsPage() {
         </CardContent>
       </Card>
 
+      {/* ========== جدول قائمة الطلبات ========== */}
       <Card>
         <CardHeader className="pb-3">
           <CardTitle>قائمة الطلبات</CardTitle>
@@ -477,7 +523,9 @@ export default function RequestsPage() {
               <TableBody>
                 {filteredRequests.map((request) => (
                   <TableRow key={request.id}>
+                    {/* رقم الطلب */}
                     <TableCell className="font-medium">{request.id}</TableCell>
+                    {/* معلومات العضو */}
                     <TableCell>
                       <div className="flex items-center gap-3">
                         <Avatar className="w-6 h-6 bg-blue-500">
@@ -489,14 +537,19 @@ export default function RequestsPage() {
                         </div>
                       </div>
                     </TableCell>
+                    {/* عنوان الكتاب */}
                     <TableCell className="hidden md:table-cell text-muted-foreground">{request.bookTitle}</TableCell>
+                    {/* نوع الطلب */}
                     <TableCell className="hidden md:table-cell">
                       <RequestTypeBadge type={request.type} />
                     </TableCell>
+                    {/* التاريخ */}
                     <TableCell className="hidden lg:table-cell text-muted-foreground">{request.date}</TableCell>
+                    {/* حالة الطلب */}
                     <TableCell>
                       <RequestStatusBadge status={request.status} />
                     </TableCell>
+                    {/* قائمة الإجراءات */}
                     <TableCell>
                       <SimpleDropdown
                         trigger={
@@ -506,10 +559,12 @@ export default function RequestsPage() {
                         }
                         align="end"
                       >
+                        {/* عرض التفاصيل */}
                         <SimpleDropdownItem onClick={() => handleViewRequest(request)}>
                           <Eye className="w-4 h-4 ml-2" />
                           عرض
                         </SimpleDropdownItem>
+                        {/* قبول ورفض (للطلبات قيد الانتظار فقط) */}
                         {request.status === 'قيد الانتظار' && (
                           <>
                             <SimpleDropdownItem onClick={() => handleApproveRequest(request)}>
@@ -523,6 +578,7 @@ export default function RequestsPage() {
                           </>
                         )}
                         <SimpleDropdownSeparator />
+                        {/* حذف */}
                         <SimpleDropdownItem className="text-red-600">
                           <Trash2 className="w-4 h-4 ml-2" />
                           حذف
@@ -534,6 +590,7 @@ export default function RequestsPage() {
               </TableBody>
             </Table>
           </div>
+          {/* رسالة عند عدم وجود نتائج */}
           {filteredRequests.length === 0 && (
             <div className="text-center py-8">
               <FileText className="w-12 h-12 text-gray-300 mx-auto mb-3" />

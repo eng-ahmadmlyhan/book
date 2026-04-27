@@ -1,28 +1,31 @@
 // app/(dashboard)/employees/page.jsx
 "use client";
 
+// استيراد React و hooks المطلوبة
 import React, { useState } from "react";
+// استيراد الأيقونات من Lucide React
 import {
-  Users,
-  Search,
-  Clock,
-  AlertCircle,
-  Book,
-  Plus,
-  Filter,
-  Edit,
-  CheckCircle2,
-  X,
-  MoreHorizontal,
-  Mail,
-  Phone,
-  Calendar,
-  UserPlus,
-  Trash2,
-  Eye,
+  Users,          // أيقونة المستخدمين
+  Search,         // أيقونة البحث
+  Clock,          // أيقونة الساعة (للإجازة)
+  AlertCircle,    // أيقونة تنبيه (لغير النشط)
+  Book,           // أيقونة الكتاب
+  Plus,           // أيقونة إضافة
+  Filter,         // أيقونة فلتر
+  Edit,           // أيقونة تعديل
+  CheckCircle2,   // أيقونة علامة صح (للنشط)
+  X,              // أيقونة إغلاق
+  MoreHorizontal, // أيقونة القائمة (ثلاث نقاط)
+  Mail,           // أيقونة البريد الإلكتروني
+  Phone,          // أيقونة الهاتف
+  Calendar,       // أيقونة التقويم
+  UserPlus,       // أيقونة إضافة مستخدم
+  Trash2,         // أيقونة حذف
+  Eye,            // أيقونة عرض
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 
+// استيراد مكونات UI
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -54,6 +57,7 @@ import {
 } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 
+// ========== بيانات تجريبية للموظفين ==========
 const employeesData = [
   { id: 'EMP-001', name: 'أحمد محمد', email: 'ahmed@library.com', phone: '0501234567', role: 'مدير النظام', status: 'نشط', joinDate: '2024-01-15', avatar: 'أ' },
   { id: 'EMP-002', name: 'سارة أحمد', email: 'sara@library.com', phone: '0501234568', role: 'أمين مكتبة', status: 'نشط', joinDate: '2024-02-20', avatar: 'س' },
@@ -62,7 +66,9 @@ const employeesData = [
   { id: 'EMP-005', name: 'خالد يوسف', email: 'khaled@library.com', phone: '0501234571', role: 'مسؤول إعارة', status: 'غير نشط', joinDate: '2024-01-30', avatar: 'خ' },
 ];
 
+// ========== مكون عرض شارة حالة الموظف ==========
 function EmployeeStatusBadge({ status }) {
+  // تعريف أشكال الشارة حسب حالة الموظف
   const variants = {
     'نشط': { className: 'bg-emerald-100 text-emerald-700 border-emerald-200', icon: CheckCircle2 },
     'إجازة': { className: 'bg-amber-100 text-amber-700 border-amber-200', icon: Clock },
@@ -79,10 +85,12 @@ function EmployeeStatusBadge({ status }) {
   );
 }
 
+// ========== مكون القائمة المنسدلة البسيطة ==========
 function SimpleDropdown({ trigger, children, align = "end" }) {
   const [isOpen, setIsOpen] = useState(false);
   const dropdownRef = React.useRef(null);
 
+  // إغلاق القائمة عند النقر خارجها
   React.useEffect(() => {
     const handleClickOutside = (event) => {
       if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
@@ -111,6 +119,7 @@ function SimpleDropdown({ trigger, children, align = "end" }) {
   );
 }
 
+// ========== مكون عنصر القائمة المنسدلة ==========
 function SimpleDropdownItem({ children, onClick, className }) {
   return (
     <div
@@ -126,19 +135,23 @@ function SimpleDropdownItem({ children, onClick, className }) {
   );
 }
 
+// ========== مكون فاصل القائمة المنسدلة ==========
 function SimpleDropdownSeparator() {
   return <div className="-mx-1 my-1 h-px bg-gray-200" />;
 }
 
+// ========== المكون الرئيسي لصفحة إدارة الموظفين ==========
 export default function EmployeesPage() {
   const router = useRouter();
-  const [searchQuery, setSearchQuery] = useState('');
-  const [roleFilter, setRoleFilter] = useState('all');
-  const [statusFilter, setStatusFilter] = useState('all');
-  const [dialogOpen, setDialogOpen] = useState(false);
-  const [viewDialogOpen, setViewDialogOpen] = useState(false);
-  const [selectedEmployee, setSelectedEmployee] = useState(null);
-  const [newEmployee, setNewEmployee] = useState({
+  
+  // ========== تعريف المتغيرات والحالات ==========
+  const [searchQuery, setSearchQuery] = useState('');           // نص البحث
+  const [roleFilter, setRoleFilter] = useState('all');          // فلتر الوظيفة
+  const [statusFilter, setStatusFilter] = useState('all');      // فلتر الحالة
+  const [dialogOpen, setDialogOpen] = useState(false);          // حالة نافذة إضافة موظف
+  const [viewDialogOpen, setViewDialogOpen] = useState(false);  // حالة نافذة عرض الموظف
+  const [selectedEmployee, setSelectedEmployee] = useState(null); // الموظف المحدد للعرض
+  const [newEmployee, setNewEmployee] = useState({              // بيانات الموظف الجديد
     name: '',
     email: '',
     phone: '',
@@ -146,21 +159,26 @@ export default function EmployeesPage() {
     status: 'نشط'
   });
 
+  // ========== دالة إضافة موظف جديد ==========
   const handleAddEmployee = () => {
+    // التحقق من صحة البيانات
     if (!newEmployee.name || !newEmployee.email || !newEmployee.role) {
       toast.error("يرجى ملء جميع الحقول المطلوبة");
       return;
     }
     toast.success("تم إضافة الموظف بنجاح");
     setDialogOpen(false);
+    // إعادة تعيين النموذج
     setNewEmployee({ name: '', email: '', phone: '', role: '', status: 'نشط' });
   };
 
+  // ========== دالة عرض بيانات الموظف ==========
   const handleViewEmployee = (employee) => {
     setSelectedEmployee(employee);
     setViewDialogOpen(true);
   };
 
+  // ========== تصفية الموظفين بناءً على معايير البحث ==========
   const filteredEmployees = employeesData.filter(emp => {
     const matchesSearch = searchQuery === '' || 
                          emp.name.includes(searchQuery) || 
@@ -171,15 +189,18 @@ export default function EmployeesPage() {
     return matchesSearch && matchesRole && matchesStatus;
   });
 
+  // ========== واجهة المستخدم ==========
   return (
     <>
       <Toaster position="top-center" richColors />
 
+      {/* عنوان الصفحة */}
       <div className="mb-8">
         <h1 className="text-3xl font-bold text-gray-900 mb-2">إدارة الموظفين</h1>
         <p className="text-muted-foreground">إدارة حسابات الموظفين وصلاحياتهم في النظام</p>
       </div>
 
+      {/* أزرار الإجراءات */}
       <div className="flex flex-wrap gap-4 mb-8">
         <Button 
           className="bg-blue-600 hover:bg-blue-700 shadow-sm"
@@ -194,6 +215,7 @@ export default function EmployeesPage() {
         </Button>
       </div>
 
+      {/* ========== نافذة إضافة موظف جديد (Dialog) ========== */}
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
@@ -201,6 +223,7 @@ export default function EmployeesPage() {
             <DialogDescription>أدخل معلومات الموظف الجديد لإضافته إلى النظام</DialogDescription>
           </DialogHeader>
           <div className="space-y-4 py-4">
+            {/* حقل الاسم الكامل */}
             <div className="space-y-2">
               <Label htmlFor="name">الاسم الكامل</Label>
               <Input 
@@ -210,6 +233,7 @@ export default function EmployeesPage() {
                 onChange={(e) => setNewEmployee({...newEmployee, name: e.target.value})}
               />
             </div>
+            {/* حقل البريد الإلكتروني */}
             <div className="space-y-2">
               <Label htmlFor="email">البريد الإلكتروني</Label>
               <Input 
@@ -220,6 +244,7 @@ export default function EmployeesPage() {
                 onChange={(e) => setNewEmployee({...newEmployee, email: e.target.value})}
               />
             </div>
+            {/* حقل رقم الهاتف */}
             <div className="space-y-2">
               <Label htmlFor="phone">رقم الهاتف</Label>
               <Input 
@@ -229,7 +254,9 @@ export default function EmployeesPage() {
                 onChange={(e) => setNewEmployee({...newEmployee, phone: e.target.value})}
               />
             </div>
+            {/* خيارات الوظيفة والحالة */}
             <div className="grid grid-cols-2 gap-4">
+              {/* الوظيفة */}
               <div className="space-y-2">
                 <Label>الوظيفة</Label>
                 <Select 
@@ -246,6 +273,7 @@ export default function EmployeesPage() {
                   </SelectContent>
                 </Select>
               </div>
+              {/* الحالة */}
               <div className="space-y-2">
                 <Label>الحالة</Label>
                 <Select 
@@ -273,6 +301,7 @@ export default function EmployeesPage() {
         </DialogContent>
       </Dialog>
 
+      {/* ========== نافذة عرض بيانات الموظف (Dialog) ========== */}
       <Dialog open={viewDialogOpen} onOpenChange={setViewDialogOpen}>
         <DialogContent className="sm:max-w-lg">
           <DialogHeader>
@@ -281,6 +310,7 @@ export default function EmployeesPage() {
           </DialogHeader>
           {selectedEmployee && (
             <div className="space-y-4 py-4">
+              {/* الصورة الرمزية والاسم والوظيفة */}
               <div className="flex items-center gap-4 pb-4 border-b">
                 <Avatar className="w-16 h-16 bg-gradient-to-br from-blue-400 to-blue-600">
                   <AvatarFallback className="bg-transparent text-white text-xl">
@@ -292,17 +322,21 @@ export default function EmployeesPage() {
                   <p className="text-muted-foreground">{selectedEmployee.role}</p>
                 </div>
               </div>
+              {/* شبكة المعلومات التفصيلية */}
               <div className="grid grid-cols-2 gap-4">
+                {/* رقم الموظف */}
                 <div>
                   <Label className="text-muted-foreground">رقم الموظف</Label>
                   <p className="font-medium">{selectedEmployee.id}</p>
                 </div>
+                {/* الحالة */}
                 <div>
                   <Label className="text-muted-foreground">الحالة</Label>
                   <div className="mt-1">
                     <EmployeeStatusBadge status={selectedEmployee.status} />
                   </div>
                 </div>
+                {/* البريد الإلكتروني */}
                 <div>
                   <Label className="text-muted-foreground">البريد الإلكتروني</Label>
                   <p className="font-medium flex items-center gap-2">
@@ -310,6 +344,7 @@ export default function EmployeesPage() {
                     {selectedEmployee.email}
                   </p>
                 </div>
+                {/* رقم الهاتف */}
                 <div>
                   <Label className="text-muted-foreground">رقم الهاتف</Label>
                   <p className="font-medium flex items-center gap-2">
@@ -317,6 +352,7 @@ export default function EmployeesPage() {
                     {selectedEmployee.phone}
                   </p>
                 </div>
+                {/* تاريخ الانضمام */}
                 <div>
                   <Label className="text-muted-foreground">تاريخ الانضمام</Label>
                   <p className="font-medium flex items-center gap-2">
@@ -334,9 +370,11 @@ export default function EmployeesPage() {
         </DialogContent>
       </Dialog>
 
+      {/* ========== بطاقة الفلترة والبحث ========== */}
       <Card className="mb-8">
         <CardContent className="p-6">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            {/* حقل البحث */}
             <div>
               <Label className="text-sm font-medium mb-2 block">البحث</Label>
               <div className="relative">
@@ -349,6 +387,7 @@ export default function EmployeesPage() {
                 />
               </div>
             </div>
+            {/* فلتر الوظيفة */}
             <div>
               <Label className="text-sm font-medium mb-2 block">الوظيفة</Label>
               <Select value={roleFilter} onValueChange={setRoleFilter}>
@@ -363,6 +402,7 @@ export default function EmployeesPage() {
                 </SelectContent>
               </Select>
             </div>
+            {/* فلتر الحالة */}
             <div>
               <Label className="text-sm font-medium mb-2 block">الحالة</Label>
               <Select value={statusFilter} onValueChange={setStatusFilter}>
@@ -381,6 +421,7 @@ export default function EmployeesPage() {
         </CardContent>
       </Card>
 
+      {/* ========== جدول قائمة الموظفين ========== */}
       <Card>
         <CardHeader className="pb-3">
           <CardTitle>قائمة الموظفين</CardTitle>
@@ -403,7 +444,9 @@ export default function EmployeesPage() {
               <TableBody>
                 {filteredEmployees.map((emp) => (
                   <TableRow key={emp.id}>
+                    {/* رقم الموظف */}
                     <TableCell className="font-medium">{emp.id}</TableCell>
+                    {/* اسم الموظف مع الصورة الرمزية */}
                     <TableCell>
                       <div className="flex items-center gap-3">
                         <Avatar className="w-8 h-8 bg-gradient-to-br from-blue-400 to-blue-600">
@@ -417,14 +460,19 @@ export default function EmployeesPage() {
                         </div>
                       </div>
                     </TableCell>
+                    {/* البريد الإلكتروني (يظهر على الشاشات المتوسطة والكبيرة) */}
                     <TableCell className="hidden md:table-cell text-muted-foreground">{emp.email}</TableCell>
+                    {/* رقم الهاتف (يظهر على الشاشات الكبيرة) */}
                     <TableCell className="hidden lg:table-cell text-muted-foreground">{emp.phone}</TableCell>
+                    {/* الوظيفة (يظهر على الشاشات الكبيرة) */}
                     <TableCell className="hidden lg:table-cell">
                       <Badge variant="secondary" className="font-normal">{emp.role}</Badge>
                     </TableCell>
+                    {/* حالة الموظف */}
                     <TableCell>
                       <EmployeeStatusBadge status={emp.status} />
                     </TableCell>
+                    {/* قائمة الإجراءات */}
                     <TableCell>
                       <SimpleDropdown
                         trigger={
@@ -434,15 +482,18 @@ export default function EmployeesPage() {
                         }
                         align="end"
                       >
+                        {/* عرض التفاصيل */}
                         <SimpleDropdownItem onClick={() => handleViewEmployee(emp)}>
                           <Eye className="w-4 h-4 ml-2" />
                           عرض
                         </SimpleDropdownItem>
+                        {/* تعديل */}
                         <SimpleDropdownItem>
                           <Edit className="w-4 h-4 ml-2" />
                           تعديل
                         </SimpleDropdownItem>
                         <SimpleDropdownSeparator />
+                        {/* حذف */}
                         <SimpleDropdownItem className="text-red-600">
                           <Trash2 className="w-4 h-4 ml-2" />
                           حذف

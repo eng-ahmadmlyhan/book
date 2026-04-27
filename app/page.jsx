@@ -1,45 +1,41 @@
 "use client";
 
+// استيراد hooks من React
 import { useState } from "react";
+// استيراد Router من Next.js للتنقل بين الصفحات
 import { useRouter } from "next/navigation";
+// استيراد hooks من React Hook Form لإدارة النماذج
 import { useForm } from "react-hook-form";
+// استيراد resolver من Zod للتحقق من صحة البيانات
 import { zodResolver } from "@hookform/resolvers/zod";
+// استيراد Zod لإنشاء مخططات التحقق
 import { z } from "zod";
+// استيراد Toaster و toast من Sonner لعرض الإشعارات
 import { Toaster, toast } from "sonner";
 
+// استيراد مكونات UI من shadcn/ui
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
+// استيراد الأيقونات من Lucide React
 import { 
-  Eye, 
-  EyeOff, 
-  Library, 
-  User, 
-  Lock, 
-  LogIn,
-  BookOpen,
-  Users,
-  TrendingUp,
-  Mail,
-  Phone,
-  UserPlus,
-  Shield,
-  GraduationCap,
-  CheckCircle
+  Eye, EyeOff, Library, User, Lock, LogIn, BookOpen, Users, TrendingUp,
+  Mail, Phone, UserPlus, Shield, GraduationCap, CheckCircle
 } from "lucide-react";
 
+// استيراد دوال تسجيل الدخول والتسجيل من ملف البيانات
 import { loginUser, registerUser } from "@/lib/data";
 
+// ========== مخطط التحقق من صحة بيانات تسجيل الدخول ==========
 const loginSchema = z.object({
   identifier: z.string().min(3, "يرجى إدخال اسم مستخدم أو بريد إلكتروني صحيح"),
   password: z.string().min(4, "كلمة المرور غير صحيحة"),
-  role: z.enum(["student", "admin"], {
-    required_error: "يرجى تحديد الدور",
-  }),
+  role: z.enum(["student", "admin"], { required_error: "يرجى تحديد الدور" }),
   rememberMe: z.boolean().optional(),
 });
 
+// ========== مخطط التحقق من صحة بيانات إنشاء حساب جديد ==========
 const registerSchema = z.object({
   name: z.string().min(3, "الاسم يجب أن يكون 3 أحرف على الأقل"),
   username: z.string().min(3, "اسم المستخدم يجب أن يكون 3 أحرف على الأقل"),
@@ -47,25 +43,31 @@ const registerSchema = z.object({
   phone: z.string().optional(),
   password: z.string().min(4, "كلمة المرور يجب أن تكون 4 أحرف على الأقل"),
   confirmPassword: z.string().min(4, "تأكيد كلمة المرور مطلوب"),
-  role: z.enum(["student"], {
-    required_error: "يرجى تحديد الدور",
-  }),
+  role: z.enum(["student"], { required_error: "يرجى تحديد الدور" }),
 }).refine((data) => data.password === data.confirmPassword, {
   message: "كلمة المرور غير متطابقة",
   path: ["confirmPassword"],
 });
 
+// ========== المكون الرئيسي لصفحة تسجيل الدخول ==========
 export default function LoginPage() {
+  // ========== تعريف المتغيرات والحالات ==========
   const router = useRouter();
+  
+  // حالات إظهار/إخفاء كلمة المرور
   const [showPassword, setShowPassword] = useState(false);
   const [showRegisterPassword, setShowRegisterPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  
+  // حالات التحميل
   const [isLoading, setIsLoading] = useState(false);
   const [isRegisterLoading, setIsRegisterLoading] = useState(false);
+  
+  // حالة التبويب النشط والدور المحدد
   const [activeTab, setActiveTab] = useState("login");
   const [selectedRole, setSelectedRole] = useState("student");
-  const [selectedRegisterRole, setSelectedRegisterRole] = useState("student");
 
+  // ========== تهيئة نموذج تسجيل الدخول ==========
   const loginForm = useForm({
     resolver: zodResolver(loginSchema),
     defaultValues: {
@@ -76,6 +78,7 @@ export default function LoginPage() {
     },
   });
 
+  // ========== تهيئة نموذج إنشاء حساب ==========
   const registerForm = useForm({
     resolver: zodResolver(registerSchema),
     defaultValues: {
@@ -89,9 +92,9 @@ export default function LoginPage() {
     },
   });
 
+  // ========== دالة معالجة تسجيل الدخول ==========
   const onLoginSubmit = async (data) => {
     setIsLoading(true);
-    
     await new Promise(resolve => setTimeout(resolve, 800));
     
     const user = loginUser(data.identifier, data.password, data.role);
@@ -99,27 +102,21 @@ export default function LoginPage() {
     if (user) {
       localStorage.setItem("user", JSON.stringify(user));
       localStorage.setItem("userRole", data.role);
-      
-      if (data.rememberMe) {
-        localStorage.setItem("rememberMe", "true");
-      }
+      if (data.rememberMe) localStorage.setItem("rememberMe", "true");
       
       toast.success(`مرحباً ${user.name}`);
       
-      if (data.role === "admin") {
-        router.push("/dashboard");
-      } else {
-        router.push("/student/dashboard");
-      }
+      if (data.role === "admin") router.push("/dashboard");
+      else router.push("/student/dashboard");
     } else {
       toast.error("بيانات الدخول غير صحيحة");
       setIsLoading(false);
     }
   };
 
+  // ========== دالة معالجة إنشاء حساب جديد ==========
   const onRegisterSubmit = async (data) => {
     setIsRegisterLoading(true);
-    
     await new Promise(resolve => setTimeout(resolve, 800));
     
     const result = registerUser({
@@ -140,10 +137,10 @@ export default function LoginPage() {
     } else {
       toast.error(result.message);
     }
-    
     setIsRegisterLoading(false);
   };
 
+  // ========== دالة تعبئة بيانات تجريبية ==========
   const fillDemoCredentials = (identifier, password, role) => {
     loginForm.setValue("identifier", identifier);
     loginForm.setValue("password", password);
@@ -152,17 +149,23 @@ export default function LoginPage() {
     setActiveTab("login");
   };
 
+  // ========== واجهة المستخدم ==========
   return (
     <div className="min-h-screen bg-blue-50 flex items-center justify-center p-4 md:p-6">
+      {/* مكون عرض الإشعارات */}
       <Toaster position="top-center" richColors />
+      
       <div className="w-full max-w-[1000px]">
         <div className="grid md:grid-cols-2 gap-0 bg-white rounded-2xl shadow-xl overflow-hidden border border-gray-100">
           
+          {/* ========== القسم الأيمن - معلومات تعريفية (يظهر فقط على الشاشات المتوسطة والكبيرة) ========== */}
           <div className="bg-gradient-to-br from-blue-700 to-indigo-800 p-6 md:p-8 text-white hidden md:flex flex-col justify-between relative overflow-hidden">
+            {/* دوائر زخرفية في الخلفية */}
             <div className="absolute top-0 right-0 w-64 h-64 bg-white/5 rounded-full -translate-y-1/2 translate-x-1/3"></div>
             <div className="absolute bottom-0 left-0 w-48 h-48 bg-white/5 rounded-full translate-y-1/2 -translate-x-1/3"></div>
             
             <div className="relative z-10">
+              {/* الشعار */}
               <div className="flex items-center gap-2 mb-8">
                 <div className="w-10 h-10 bg-white/20 backdrop-blur-sm rounded-xl flex items-center justify-center shadow-lg">
                   <Library className="w-5 h-5" />
@@ -170,6 +173,7 @@ export default function LoginPage() {
                 <span className="font-bold text-xl tracking-tight">نظام المكتبة</span>
               </div>
               
+              {/* النصوص الترحيبية */}
               <div className="space-y-6">
                 <h1 className="text-3xl font-bold leading-tight">
                   مرحباً بك في<br />
@@ -179,6 +183,7 @@ export default function LoginPage() {
                   نظام متكامل لإدارة الكتب، الأعضاء، والطلبات بكل سهولة واحترافية
                 </p>
                 
+                {/* الإحصائيات والمميزات */}
                 <div className="space-y-4 pt-4">
                   <div className="flex items-center gap-3 group">
                     <div className="w-8 h-8 bg-white/20 rounded-lg flex items-center justify-center group-hover:bg-white/30 transition-colors">
@@ -213,17 +218,19 @@ export default function LoginPage() {
               </div>
             </div>
             
-            <div className="relative z-10 text-xs text-blue-200 mt-8">
-              © 2026 جميع الحقوق محفوظة
-            </div>
+            {/* حقوق النشر */}
+            <div className="relative z-10 text-xs text-blue-200 mt-8">© 2026 جميع الحقوق محفوظة</div>
           </div>
 
+          {/* ========== القسم الأيسر - نماذج تسجيل الدخول والتسجيل ========== */}
           <div className="p-6 md:p-8">
+            {/* العنوان */}
             <div className="mb-6 text-center md:text-right">
               <h2 className="text-2xl font-bold text-gray-800 mb-1">مرحباً بك</h2>
               <p className="text-sm text-gray-500">تسجيل الدخول أو إنشاء حساب جديد</p>
             </div>
 
+            {/* أزرار التبويب (تسجيل دخول / إنشاء حساب) */}
             <div className="flex gap-2 mb-6 bg-gray-100 p-1 rounded-xl">
               <button
                 onClick={() => setActiveTab("login")}
@@ -247,8 +254,10 @@ export default function LoginPage() {
               </button>
             </div>
 
+            {/* ========== نموذج تسجيل الدخول ========== */}
             {activeTab === "login" && (
               <form onSubmit={loginForm.handleSubmit(onLoginSubmit)} className="space-y-5">
+                {/* حقل اسم المستخدم أو البريد الإلكتروني */}
                 <div>
                   <Label htmlFor="identifier" className="text-gray-700 text-sm mb-1.5 block font-medium">
                     اسم المستخدم أو البريد الإلكتروني
@@ -268,6 +277,7 @@ export default function LoginPage() {
                   )}
                 </div>
 
+                {/* حقل كلمة المرور */}
                 <div>
                   <Label htmlFor="password" className="text-gray-700 text-sm mb-1.5 block font-medium">
                     كلمة المرور
@@ -281,6 +291,7 @@ export default function LoginPage() {
                       className="pr-9 pl-9 h-11 bg-gray-50 border-gray-200 focus:border-blue-500 focus:ring-blue-500 rounded-xl text-sm"
                       {...loginForm.register("password")}
                     />
+                    {/* زر إظهار/إخفاء كلمة المرور */}
                     <button
                       type="button"
                       onClick={() => setShowPassword(!showPassword)}
@@ -298,11 +309,13 @@ export default function LoginPage() {
                   )}
                 </div>
 
+                {/* اختيار الدور (طالب / أدمن) */}
                 <div>
                   <Label className="text-gray-700 text-sm mb-1.5 block font-medium">
                     الدور
                   </Label>
                   <div className="grid grid-cols-2 gap-3">
+                    {/* خيار الطالب */}
                     <label
                       className={`relative flex items-center justify-center gap-2 p-3 rounded-xl border-2 cursor-pointer transition-all ${
                         selectedRole === "student"
@@ -329,6 +342,7 @@ export default function LoginPage() {
                       )}
                     </label>
                     
+                    {/* خيار الأدمن */}
                     <label
                       className={`relative flex items-center justify-center gap-2 p-3 rounded-xl border-2 cursor-pointer transition-all ${
                         selectedRole === "admin"
@@ -360,6 +374,7 @@ export default function LoginPage() {
                   )}
                 </div>
 
+                {/* خيار تذكرني */}
                 <div className="flex items-center justify-between">
                   <label className="flex items-center gap-2 cursor-pointer">
                     <input
@@ -371,6 +386,7 @@ export default function LoginPage() {
                   </label>
                 </div>
 
+                {/* زر تسجيل الدخول */}
                 <Button
                   type="submit"
                   disabled={isLoading}
@@ -391,8 +407,10 @@ export default function LoginPage() {
               </form>
             )}
 
+            {/* ========== نموذج إنشاء حساب جديد ========== */}
             {activeTab === "register" && (
               <>
+                {/* تنبيه بأن الحساب للطلاب فقط */}
                 <div className="mb-4 p-3 bg-blue-50 rounded-xl border border-blue-200 text-center">
                   <GraduationCap className="w-5 h-5 text-blue-600 mx-auto mb-1" />
                   <p className="text-sm text-blue-800 font-medium">إنشاء حساب للطلاب فقط</p>
@@ -400,6 +418,7 @@ export default function LoginPage() {
                 </div>
                 
                 <form onSubmit={registerForm.handleSubmit(onRegisterSubmit)} className="space-y-4">
+                  {/* حقل الاسم الكامل */}
                   <div>
                     <Label htmlFor="name" className="text-gray-700 text-sm mb-1.5 block font-medium">
                       الاسم الكامل <span className="text-red-500">*</span>
@@ -419,6 +438,7 @@ export default function LoginPage() {
                     )}
                   </div>
 
+                  {/* حقل اسم المستخدم */}
                   <div>
                     <Label htmlFor="username" className="text-gray-700 text-sm mb-1.5 block font-medium">
                       اسم المستخدم <span className="text-red-500">*</span>
@@ -438,6 +458,7 @@ export default function LoginPage() {
                     )}
                   </div>
 
+                  {/* حقل البريد الإلكتروني */}
                   <div>
                     <Label htmlFor="email" className="text-gray-700 text-sm mb-1.5 block font-medium">
                       البريد الإلكتروني <span className="text-red-500">*</span>
@@ -457,6 +478,7 @@ export default function LoginPage() {
                     )}
                   </div>
 
+                  {/* حقل رقم الهاتف (اختياري) */}
                   <div>
                     <Label htmlFor="phone" className="text-gray-700 text-sm mb-1.5 block font-medium">
                       رقم الهاتف (اختياري)
@@ -473,15 +495,18 @@ export default function LoginPage() {
                     </div>
                   </div>
 
+                  {/* حقل مخفي للدور (محدد كطالب) */}
                   <div className="hidden">
                     <input type="hidden" value="student" {...registerForm.register("role")} />
                   </div>
                   
+                  {/* تأكيد الدور */}
                   <div className="bg-green-50 rounded-xl p-3 border border-green-200 flex items-center gap-2">
                     <GraduationCap className="w-5 h-5 text-green-600" />
                     <span className="text-sm text-green-800">سيتم إنشاء حسابك كـ <strong>طالب</strong></span>
                   </div>
 
+                  {/* حقل كلمة المرور */}
                   <div>
                     <Label htmlFor="reg-password" className="text-gray-700 text-sm mb-1.5 block font-medium">
                       كلمة المرور <span className="text-red-500">*</span>
@@ -495,6 +520,7 @@ export default function LoginPage() {
                         className="pr-9 pl-9 h-11 bg-gray-50 border-gray-200 focus:border-blue-500 focus:ring-blue-500 rounded-xl text-sm"
                         {...registerForm.register("password")}
                       />
+                      {/* زر إظهار/إخفاء كلمة المرور */}
                       <button
                         type="button"
                         onClick={() => setShowRegisterPassword(!showRegisterPassword)}
@@ -512,6 +538,7 @@ export default function LoginPage() {
                     )}
                   </div>
 
+                  {/* حقل تأكيد كلمة المرور */}
                   <div>
                     <Label htmlFor="confirmPassword" className="text-gray-700 text-sm mb-1.5 block font-medium">
                       تأكيد كلمة المرور <span className="text-red-500">*</span>
@@ -525,6 +552,7 @@ export default function LoginPage() {
                         className="pr-9 pl-9 h-11 bg-gray-50 border-gray-200 focus:border-blue-500 focus:ring-blue-500 rounded-xl text-sm"
                         {...registerForm.register("confirmPassword")}
                       />
+                      {/* زر إظهار/إخفاء تأكيد كلمة المرور */}
                       <button
                         type="button"
                         onClick={() => setShowConfirmPassword(!showConfirmPassword)}
@@ -542,6 +570,7 @@ export default function LoginPage() {
                     )}
                   </div>
 
+                  {/* زر إنشاء الحساب */}
                   <Button
                     type="submit"
                     disabled={isRegisterLoading}
@@ -563,10 +592,12 @@ export default function LoginPage() {
               </>
             )}
 
+            {/* ========== حسابات تجريبية (لاختبار النظام) ========== */}
             {activeTab === "login" && (
               <div className="mt-6 pt-4 border-t border-gray-100">
                 <p className="text-xs text-center text-gray-400 mb-3">حسابات تجريبية</p>
                 <div className="grid grid-cols-2 gap-2">
+                  {/* حساب عبدالله */}
                   <button
                     onClick={() => fillDemoCredentials("abdullah", "123456", "student")}
                     className="text-xs p-2.5 bg-gray-50 hover:bg-gray-100 rounded-xl transition-all text-right border border-transparent hover:border-gray-200"
@@ -574,6 +605,7 @@ export default function LoginPage() {
                     <div className="font-medium text-gray-700">عبدالله السالم</div>
                     <div className="text-gray-400 text-[11px]">طالب - abdullah</div>
                   </button>
+                  {/* حساب فاطمة */}
                   <button
                     onClick={() => fillDemoCredentials("fatima", "123456", "student")}
                     className="text-xs p-2.5 bg-gray-50 hover:bg-gray-100 rounded-xl transition-all text-right border border-transparent hover:border-gray-200"
@@ -581,6 +613,7 @@ export default function LoginPage() {
                     <div className="font-medium text-gray-700">فاطمة الزهراء</div>
                     <div className="text-gray-400 text-[11px]">طالب - fatima</div>
                   </button>
+                  {/* حساب المدير */}
                   <button
                     onClick={() => fillDemoCredentials("admin", "admin123", "admin")}
                     className="text-xs p-2.5 bg-gray-50 hover:bg-gray-100 rounded-xl transition-all text-right border border-transparent hover:border-gray-200"
@@ -588,6 +621,7 @@ export default function LoginPage() {
                     <div className="font-medium text-gray-700">المدير</div>
                     <div className="text-gray-400 text-[11px]">أدمن - admin</div>
                   </button>
+                  {/* حساب سارة */}
                   <button
                     onClick={() => fillDemoCredentials("sara", "123456", "student")}
                     className="text-xs p-2.5 bg-gray-50 hover:bg-gray-100 rounded-xl transition-all text-right border border-transparent hover:border-gray-200"
@@ -599,6 +633,7 @@ export default function LoginPage() {
               </div>
             )}
 
+            {/* ========== شروط الاستخدام ========== */}
             {activeTab === "register" && (
               <div className="mt-6 pt-4 border-t border-gray-100 text-center">
                 <p className="text-xs text-gray-400">
@@ -607,6 +642,7 @@ export default function LoginPage() {
               </div>
             )}
 
+            {/* ========== تذييل الصفحة للشاشات الصغيرة ========== */}
             <div className="mt-6 pt-4 border-t border-gray-100 md:hidden text-center">
               <div className="text-center text-xs text-gray-400">
                 © 2026 نظام المكتبة

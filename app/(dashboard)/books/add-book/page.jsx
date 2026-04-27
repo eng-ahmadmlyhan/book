@@ -1,22 +1,25 @@
 // app/(dashboard)/books/add-book/page.jsx
 "use client";
 
+// استيراد React و hooks المطلوبة
 import React, { useState } from "react";
 import { useRouter } from "next/navigation";
+// استيراد الأيقونات من Lucide React
 import {
-  Book,
-  FileText,
-  User,
-  Tag,
-  Hash,
-  Building2,
-  Globe,
-  CheckCircle2,
-  Save,
-  X,
-  Info,
+  Book,           // أيقونة الكتاب
+  FileText,       // أيقونة نص (لعنوان الكتاب)
+  User,           // أيقونة المستخدم (لاسم المؤلف)
+  Tag,            // أيقونة علامة (للتصنيف)
+  Hash,           // أيقونة رقم (لـ ISBN)
+  Building2,      // أيقونة مبنى (لدار النشر)
+  Globe,          // أيقونة كرة أرضية (للتفاصيل العامة)
+  CheckCircle2,   // أيقونة علامة صح (للتأكيد)
+  Save,           // أيقونة حفظ
+  X,              // أيقونة إلغاء
+  Info,           // أيقونة معلومات (للتذكير)
 } from "lucide-react";
 
+// استيراد مكونات UI
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -32,38 +35,47 @@ import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { Toaster, toast } from "sonner";
 
+// ========== المكون الرئيسي لصفحة إضافة كتاب جديد ==========
 export default function AddBookPage() {
   const router = useRouter();
+  
+  // ========== تعريف المتغيرات والحالات ==========
   const [formData, setFormData] = useState({
-    title: "",
-    author: "",
-    category: "",
-    isbn: "",
-    publisher: "",
-    description: "",
-    available: true,
+    title: "",          // عنوان الكتاب
+    author: "",         // اسم المؤلف
+    category: "",       // تصنيف الكتاب
+    isbn: "",           // الرقم الدولي المعياري
+    publisher: "",      // دار النشر
+    description: "",    // وصف الكتاب
+    available: true,    // حالة التوفر (متاح/غير متاح)
   });
 
+  // ========== دالة معالجة تغيير المدخلات النصية ==========
   const handleInputChange = (e) => {
     const { name, value } = e.target;
     setFormData((prev) => ({ ...prev, [name]: value }));
   };
 
+  // ========== دالة معالجة تغيير حالة المفتاح (Switch) ==========
   const handleToggle = (checked) => {
     setFormData((prev) => ({ ...prev, available: checked }));
   };
 
+  // ========== دالة معالجة إرسال النموذج (حفظ الكتاب) ==========
   const handleSubmit = (e) => {
     e.preventDefault();
 
+    // التحقق من الحقول المطلوبة
     if (!formData.title || !formData.author || !formData.category) {
       toast.error("يرجى ملء جميع الحقول المطلوبة");
       return;
     }
 
+    // هنا يمكن إضافة كود API لحفظ البيانات
     console.log("Form Data:", formData);
     toast.success("تم حفظ الكتاب بنجاح!");
 
+    // إعادة تعيين النموذج بعد الحفظ
     setFormData({
       title: "",
       author: "",
@@ -75,7 +87,9 @@ export default function AddBookPage() {
     });
   };
 
+  // ========== دالة معالجة إلغاء العملية ==========
   const handleCancel = () => {
+    // إعادة تعيين جميع الحقول
     setFormData({
       title: "",
       author: "",
@@ -88,16 +102,19 @@ export default function AddBookPage() {
     toast.success("تم إلغاء العملية");
   };
 
+  // ========== واجهة المستخدم ==========
   return (
     <>
       <Toaster position="top-center" richColors />
 
+      {/* عنوان الصفحة */}
       <div className="mb-8">
         <h1 className="text-3xl font-bold text-gray-900 mb-2">إضافة كتاب جديد</h1>
         <p className="text-muted-foreground">أدخل معلومات الكتاب الجديد لإضافته إلى مكتبتك الرقمية</p>
       </div>
 
       <div className="max-w-4xl mx-auto space-y-6">
+        {/* ========== بطاقة إرشادية ========== */}
         <div className="bg-gradient-to-l from-blue-50 to-white border border-blue-200 rounded-xl p-4 flex items-start gap-4">
           <div className="flex-1">
             <h3 className="font-bold text-gray-800 text-lg mb-1">تسجيل كتاب جديد في النظام</h3>
@@ -110,6 +127,7 @@ export default function AddBookPage() {
           </button>
         </div>
 
+        {/* ========== بطاقة المعلومات الأساسية ========== */}
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
@@ -119,6 +137,7 @@ export default function AddBookPage() {
           </CardHeader>
           <CardContent className="space-y-6">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              {/* حقل عنوان الكتاب */}
               <div className="space-y-2">
                 <Label>
                   عنوان الكتاب <span className="text-red-500">*</span>
@@ -138,6 +157,7 @@ export default function AddBookPage() {
                 </div>
               </div>
 
+              {/* حقل اسم المؤلف */}
               <div className="space-y-2">
                 <Label>
                   اسم المؤلف <span className="text-red-500">*</span>
@@ -157,6 +177,7 @@ export default function AddBookPage() {
                 </div>
               </div>
 
+              {/* حقل تصنيف الكتاب (يمتد على عمودين في الشاشات الصغيرة) */}
               <div className="space-y-2 md:col-span-2">
                 <Label>
                   تصنيف الكتاب <span className="text-red-500">*</span>
@@ -187,6 +208,7 @@ export default function AddBookPage() {
           </CardContent>
         </Card>
 
+        {/* ========== بطاقة تفاصيل النشر والمواصفات ========== */}
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
@@ -196,6 +218,7 @@ export default function AddBookPage() {
           </CardHeader>
           <CardContent className="space-y-6">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              {/* حقل ISBN */}
               <div className="space-y-2">
                 <Label>الرقم الدولي المعياري (ISBN)</Label>
                 <div className="relative">
@@ -213,6 +236,7 @@ export default function AddBookPage() {
                 </div>
               </div>
 
+              {/* حقل دار النشر */}
               <div className="space-y-2">
                 <Label>دار النشر</Label>
                 <div className="relative">
@@ -238,6 +262,7 @@ export default function AddBookPage() {
               </div>
             </div>
 
+            {/* حقل وصف الكتاب */}
             <div className="space-y-2">
               <Label>وصف موجز عن الكتاب</Label>
               <Textarea
@@ -251,6 +276,7 @@ export default function AddBookPage() {
           </CardContent>
         </Card>
 
+        {/* ========== بطاقة حالة التوفر (Switch) ========== */}
         <Card>
           <CardContent className="p-6">
             <div className="flex items-center justify-between">
@@ -270,6 +296,7 @@ export default function AddBookPage() {
           </CardContent>
         </Card>
 
+        {/* ========== تذكير وملاحظة ========== */}
         <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 flex items-start gap-3">
           <div className="text-amber-600 mt-0.5">
             <Info className="w-5 h-5" />
@@ -280,6 +307,7 @@ export default function AddBookPage() {
           </p>
         </div>
 
+        {/* ========== أزرار الإجراءات (حفظ / إلغاء) ========== */}
         <div className="flex flex-col sm:flex-row gap-3 pt-4 border-t border-gray-200">
           <Button onClick={handleSubmit} className="flex-1 sm:flex-none gap-2 shadow-lg shadow-blue-500/30">
             <Save className="w-4 h-4" />

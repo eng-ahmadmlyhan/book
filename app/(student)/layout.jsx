@@ -1,65 +1,79 @@
 "use client";
 
+// استيراد React و hooks المطلوبة
 import React, { useState, useEffect } from "react";
+// استيراد Router للتنقل و Pathname للحصول على المسار الحالي
 import { useRouter, usePathname } from "next/navigation";
+// استيراد Link للتنقل بين الصفحات
 import Link from "next/link";
+// استيراد الأيقونات من Lucide React
 import {
-  Menu,
-  LogOut,
-  Library,
-  LayoutDashboard,
-  Book,
-  Clock,
-  User,
-  X,
+  Menu,      // أيقونة القائمة (للشاشات الصغيرة)
+  LogOut,    // أيقونة تسجيل الخروج
+  Library,   // أيقونة المكتبة
+  LayoutDashboard, // أيقونة لوحة التحكم
+  Book,      // أيقونة الكتب
+  Clock,     // أيقونة الوقت (للطلبات)
+  User,      // أيقونة المستخدم
+  X,         // أيقونة إغلاق القائمة
 } from "lucide-react";
 
+// استيراد مكونات UI
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Toaster, toast } from "sonner";
 
+// ========== المكون الرئيسي لتخطيط صفحة الطالب ==========
 export default function StudentLayout({ children }) {
-  const router = useRouter();
-  const pathname = usePathname();
-  const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [user, setUser] = useState(null);
-  const [isLoading, setIsLoading] = useState(true);
+  // ========== تعريف المتغيرات والحالات ==========
+  const router = useRouter();      // للتنقل بين الصفحات
+  const pathname = usePathname();  // للحصول على المسار الحالي
+  const [sidebarOpen, setSidebarOpen] = useState(false); // حالة فتح/غلق القائمة الجانبية
+  const [user, setUser] = useState(null);  // بيانات المستخدم
+  const [isLoading, setIsLoading] = useState(true); // حالة التحميل
 
+  // ========== التحقق من المصادقة عند تحميل الصفحة ==========
   useEffect(() => {
     const checkAuth = () => {
       try {
+        // جلب بيانات المستخدم من localStorage
         const storedUser = localStorage.getItem("user");
+        
+        // إذا لم يكن هناك مستخدم، التوجيه إلى صفحة تسجيل الدخول
         if (!storedUser) {
           router.replace("/");
         } else {
           const userData = JSON.parse(storedUser);
+          // إذا لم يكن المستخدم طالباً، التوجيه إلى لوحة تحكم المسؤول
           if (userData.userType !== "student") {
             router.replace("/dashboard");
           } else {
-            setUser(userData);
+            setUser(userData); // حفظ بيانات المستخدم
           }
         }
       } catch (error) {
         console.error("Auth error:", error);
         router.replace("/");
       } finally {
-        setIsLoading(false);
+        setIsLoading(false); // إنهاء حالة التحميل
       }
     };
 
     checkAuth();
   }, [router]);
 
+  // ========== دالة تسجيل الخروج ==========
   const handleLogout = () => {
-    localStorage.removeItem("user");
-    localStorage.removeItem("rememberMe");
+    localStorage.removeItem("user");      // حذف بيانات المستخدم
+    localStorage.removeItem("rememberMe"); // حذف خيار تذكرني
     toast.success("تم تسجيل الخروج بنجاح");
     setTimeout(() => {
-      router.replace("/");
+      router.replace("/"); // التوجيه إلى صفحة تسجيل الدخول
     }, 1000);
   };
 
+  // ========== قائمة عناصر القائمة الجانبية ==========
   const menuItems = [
     { icon: LayoutDashboard, label: "الرئيسية", href: "/student/dashboard" },
     { icon: Book, label: "الكتب", href: "/student/books" },
@@ -67,6 +81,7 @@ export default function StudentLayout({ children }) {
     { icon: User, label: "ملفي الشخصي", href: "/student/profile" },
   ];
 
+  // ========== دالة التحقق من أن الرابط هو الرابط النشط ==========
   const isActive = (href) => {
     if (href === "/student/dashboard") {
       return pathname === "/student/dashboard";
@@ -74,6 +89,7 @@ export default function StudentLayout({ children }) {
     return pathname.startsWith(href);
   };
 
+  // ========== عرض شاشة التحميل أثناء التحقق من المصادقة ==========
   if (isLoading) {
     return (
       <div className="min-h-screen bg-gray-50 flex items-center justify-center" dir="rtl">
@@ -85,25 +101,32 @@ export default function StudentLayout({ children }) {
     );
   }
 
+  // إذا لم يكن هناك مستخدم، عدم عرض أي شيء
   if (!user) {
     return null;
   }
 
+  // الحرف الأول من اسم المستخدم للصورة الرمزية
   const userInitial = user.name ? user.name.charAt(0) : "ط";
 
+  // ========== واجهة المستخدم ==========
   return (
     <div className="min-h-screen bg-gray-50/50" dir="rtl">
+      {/* مكون عرض الإشعارات */}
       <Toaster position="top-center" richColors />
 
+      {/* ========== القائمة الجانبية ========== */}
       <aside
         className={`fixed top-0 right-0 z-50 h-screen transition-transform duration-300 will-change-transform ${
           sidebarOpen ? "translate-x-0" : "translate-x-full"
         } w-80 bg-white border-l border-gray-200 shadow-xl md:translate-x-0 md:w-64`}
       >
         <div className="flex flex-col h-full">
+          {/* رأس القائمة الجانبية */}
           <div className="p-6 border-b">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-3">
+                {/* شعار المكتبة */}
                 <div className="bg-gradient-to-br from-blue-500 to-blue-600 p-2.5 rounded-xl shadow-lg">
                   <Library className="w-6 h-6 text-white" />
                 </div>
@@ -112,6 +135,7 @@ export default function StudentLayout({ children }) {
                   <p className="text-xs text-gray-500">مرحباً {user.name}</p>
                 </div>
               </div>
+              {/* زر إغلاق القائمة (للهواتف) */}
               <Button
                 variant="ghost"
                 size="icon"
@@ -123,6 +147,7 @@ export default function StudentLayout({ children }) {
             </div>
           </div>
 
+          {/* عناصر القائمة القابلة للتمرير */}
           <ScrollArea className="flex-1 py-4">
             <div className="px-3 space-y-1">
               {menuItems.map((item, index) => (
@@ -147,6 +172,7 @@ export default function StudentLayout({ children }) {
             </div>
           </ScrollArea>
 
+          {/* زر تسجيل الخروج في أسفل القائمة */}
           <div className="p-4 border-t space-y-2">
             <Button
               variant="ghost"
@@ -160,10 +186,13 @@ export default function StudentLayout({ children }) {
         </div>
       </aside>
 
+      {/* ========== المحتوى الرئيسي ========== */}
       <div className="md:mr-64">
+        {/* رأس الصفحة (Header) */}
         <header className="bg-white border-b sticky top-0 z-40 shadow-sm">
           <div className="flex items-center justify-between px-6 py-4">
             <div className="flex items-center gap-4">
+              {/* زر فتح القائمة (للهواتف) */}
               <Button
                 variant="ghost"
                 size="icon"
@@ -175,11 +204,13 @@ export default function StudentLayout({ children }) {
             </div>
             <div className="flex items-center gap-4">
               <div className="flex items-center gap-3">
+                {/* الصورة الرمزية للمستخدم */}
                 <Avatar className="w-10 h-10 bg-gradient-to-br from-blue-400 to-blue-600">
                   <AvatarFallback className="bg-transparent text-white">
                     {userInitial}
                   </AvatarFallback>
                 </Avatar>
+                {/* معلومات المستخدم (تظهر فقط على الشاشات المتوسطة والكبيرة) */}
                 <div className="hidden md:block">
                   <p className="font-medium text-gray-900 text-sm">{user.name}</p>
                   <p className="text-xs text-muted-foreground">
@@ -191,6 +222,7 @@ export default function StudentLayout({ children }) {
           </div>
         </header>
 
+        {/* المحتوى الرئيسي مع تذييل الصفحة */}
         <main className="p-6">
           {children}
           <footer className="mt-8 text-center text-sm text-muted-foreground py-4 border-t border-gray-200">
@@ -199,6 +231,7 @@ export default function StudentLayout({ children }) {
         </main>
       </div>
 
+      {/* طبقة خلفية داكنة عند فتح القائمة على الهواتف */}
       <div
         className={`fixed inset-0 bg-black/50 z-40 md:hidden transition-opacity duration-300 ${
           sidebarOpen ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none"

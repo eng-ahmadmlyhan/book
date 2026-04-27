@@ -1,17 +1,21 @@
 "use client";
 
+// استيراد React و hooks المطلوبة
 import React, { useState, useEffect } from "react";
+// استيراد Link للتنقل بين الصفحات
 import Link from "next/link";
+// استيراد الأيقونات من Lucide React
 import {
-  Book,
-  Clock,
-  CheckCircle2,
-  AlertCircle,
-  TrendingUp,
-  Calendar,
-  ArrowLeft,
+  Book,           // أيقونة الكتاب
+  Clock,          // أيقونة الساعة (للطلبات المعلقة)
+  CheckCircle2,   // أيقونة علامة صح (للطلبات المكتملة)
+  AlertCircle,    // أيقونة تنبيه (للطلبات المرفوضة/المتأخرة)
+  TrendingUp,     // أيقونة الرسم البياني (لنوع العضوية)
+  Calendar,       // أيقونة التقويم (للتواريخ)
+  ArrowLeft,      // أيقونة سهم لليسار (للرجوع)
 } from "lucide-react";
 
+// استيراد مكونات UI
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -24,9 +28,12 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+// استيراد دوال جلب البيانات
 import { getUserRequests, booksData } from "@/lib/data";
 
+// ========== مكون عرض البطاقة الإحصائية ==========
 function StatCard({ title, value, icon: Icon, color }) {
+  // ألوان الخلفية والنص تعتمد على اللون الممرر
   const bgColorClass = `bg-${color}-50`;
   const textColorClass = `text-${color}-500`;
 
@@ -47,7 +54,9 @@ function StatCard({ title, value, icon: Icon, color }) {
   );
 }
 
+// ========== مكون عرض شارة حالة الطلب ==========
 function RequestStatusBadge({ status }) {
+  // تعريف أشكال الشارة حسب حالة الطلب
   const variants = {
     مكتمل: { className: "bg-blue-100 text-blue-700 border-blue-200", icon: CheckCircle2 },
     "قيد الانتظار": { className: "bg-amber-100 text-amber-700 border-amber-200", icon: Clock },
@@ -65,36 +74,45 @@ function RequestStatusBadge({ status }) {
   );
 }
 
+// ========== المكون الرئيسي للوحة تحكم الطالب ==========
 export default function StudentDashboard() {
-  const [user, setUser] = useState(null);
-  const [recentRequests, setRecentRequests] = useState([]);
-  const [stats, setStats] = useState({
-    borrowedBooks: 0,
-    pendingRequests: 0,
-    completedRequests: 0,
+  // ========== تعريف المتغيرات والحالات ==========
+  const [user, setUser] = useState(null);                    // بيانات المستخدم
+  const [recentRequests, setRecentRequests] = useState([]);  // آخر 5 طلبات
+  const [stats, setStats] = useState({                       // الإحصائيات
+    borrowedBooks: 0,      // الكتب المستعارة
+    pendingRequests: 0,    // الطلبات المعلقة
+    completedRequests: 0,  // الطلبات المكتملة
   });
-  const [recommendedBooks, setRecommendedBooks] = useState([]);
+  const [recommendedBooks, setRecommendedBooks] = useState([]); // الكتب المقترحة
 
+  // ========== جلب البيانات عند تحميل الصفحة ==========
   useEffect(() => {
+    // جلب بيانات المستخدم من localStorage
     const storedUser = localStorage.getItem("user");
     if (storedUser) {
       const userData = JSON.parse(storedUser);
       setUser(userData);
       
+      // جلب طلبات المستخدم
       const userRequests = getUserRequests(userData.id);
+      // عرض آخر 5 طلبات فقط
       setRecentRequests(userRequests.slice(0, 5));
       
+      // حساب الإحصائيات
       setStats({
         borrowedBooks: userRequests.filter(r => r.type === "استعارة" && r.status === "مكتمل").length,
         pendingRequests: userRequests.filter(r => r.status === "قيد الانتظار").length,
         completedRequests: userRequests.filter(r => r.status === "مكتمل" || r.status === "إرجاع").length,
       });
       
+      // جلب الكتب المتاحة للتوصية (أول 4 كتب)
       const availableBooks = booksData.filter(b => b.status === "متاح" && b.availableCopies > 0);
       setRecommendedBooks(availableBooks.slice(0, 4));
     }
   }, []);
 
+  // عرض شاشة التحميل إذا لم تكن البيانات جاهزة
   if (!user) {
     return (
       <div className="flex items-center justify-center h-64">
@@ -103,8 +121,10 @@ export default function StudentDashboard() {
     );
   }
 
+  // ========== واجهة المستخدم ==========
   return (
     <>
+      {/* عنوان الصفحة والترحيب */}
       <div className="mb-8">
         <h1 className="text-3xl font-bold text-gray-900 mb-2">
           مرحباً بك، {user.name} 👋
@@ -114,6 +134,7 @@ export default function StudentDashboard() {
         </p>
       </div>
 
+      {/* ========== بطاقات الإحصائيات ========== */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
         <StatCard
           title="الكتب المستعارة"
@@ -135,7 +156,10 @@ export default function StudentDashboard() {
         />
       </div>
 
+      {/* ========== قسم الكتب المقترحة وآخر الطلبات ========== */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+        
+        {/* بطاقة الكتب المقترحة */}
         <Card>
           <CardHeader>
             <div className="flex justify-between items-center">
@@ -143,6 +167,7 @@ export default function StudentDashboard() {
                 <CardTitle>كتب مقترحة لك</CardTitle>
                 <CardDescription>أكثر الكتب طلباً والمتاحة حالياً</CardDescription>
               </div>
+              {/* رابط لعرض جميع الكتب */}
               <Link href="/student/books">
                 <Button variant="ghost" size="sm" className="gap-1">
                   عرض الكل
@@ -160,9 +185,11 @@ export default function StudentDashboard() {
                     <p className="text-sm text-muted-foreground">{book.author}</p>
                   </div>
                   <div className="flex items-center gap-3">
+                    {/* تصنيف الكتاب */}
                     <Badge variant="outline" className="bg-blue-50 text-blue-700">
                       {book.category}
                     </Badge>
+                    {/* رابط لصفحة استعارة الكتاب */}
                     <Link href={`/student/books/${book.id}`}>
                       <Button size="sm" variant="outline" className="text-blue-600 border-blue-200 hover:bg-blue-50">
                         استعارة
@@ -175,6 +202,7 @@ export default function StudentDashboard() {
           </CardContent>
         </Card>
 
+        {/* بطاقة آخر الطلبات */}
         <Card>
           <CardHeader>
             <div className="flex justify-between items-center">
@@ -182,6 +210,7 @@ export default function StudentDashboard() {
                 <CardTitle>آخر طلباتي</CardTitle>
                 <CardDescription>متابعة حالة طلبات الاستعارة والإرجاع</CardDescription>
               </div>
+              {/* رابط لعرض جميع الطلبات */}
               <Link href="/student/my-requests">
                 <Button variant="ghost" size="sm" className="gap-1">
                   عرض الكل
@@ -192,23 +221,28 @@ export default function StudentDashboard() {
           </CardHeader>
           <CardContent>
             {recentRequests.length > 0 ? (
+              // عرض قائمة الطلبات الأخيرة
               <div className="space-y-3">
                 {recentRequests.map((request) => (
                   <div key={request.id} className="flex items-center justify-between p-3 border-b last:border-0">
                     <div>
                       <p className="font-medium text-gray-900">{request.bookTitle}</p>
                       <div className="flex items-center gap-2 mt-1">
+                        {/* نوع الطلب (استعارة/إرجاع) */}
                         <Badge variant="outline" className="text-xs">
                           {request.type === "استعارة" ? "استعارة" : "إرجاع"}
                         </Badge>
+                        {/* تاريخ الطلب */}
                         <span className="text-xs text-muted-foreground">{request.date}</span>
                       </div>
                     </div>
+                    {/* حالة الطلب */}
                     <RequestStatusBadge status={request.status} />
                   </div>
                 ))}
               </div>
             ) : (
+              // رسالة في حالة عدم وجود طلبات
               <div className="text-center py-8">
                 <Book className="w-12 h-12 text-gray-300 mx-auto mb-3" />
                 <p className="text-muted-foreground">لا توجد طلبات سابقة</p>
@@ -223,6 +257,7 @@ export default function StudentDashboard() {
         </Card>
       </div>
 
+      {/* ========== بطاقة معلومات العضوية ========== */}
       <Card>
         <CardHeader>
           <CardTitle>معلومات العضوية</CardTitle>
@@ -230,6 +265,7 @@ export default function StudentDashboard() {
         </CardHeader>
         <CardContent>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            {/* نوع العضوية */}
             <div className="flex items-center gap-3 p-4 bg-gray-50 rounded-lg">
               <div className="p-2 bg-blue-100 rounded-lg">
                 <TrendingUp className="w-5 h-5 text-blue-600" />
@@ -241,6 +277,7 @@ export default function StudentDashboard() {
                 </p>
               </div>
             </div>
+            {/* تاريخ الانضمام */}
             <div className="flex items-center gap-3 p-4 bg-gray-50 rounded-lg">
               <div className="p-2 bg-blue-100 rounded-lg">
                 <Calendar className="w-5 h-5 text-blue-600" />
@@ -250,6 +287,7 @@ export default function StudentDashboard() {
                 <p className="font-semibold text-gray-900">{user.joinDate}</p>
               </div>
             </div>
+            {/* الحد الأقصى للاستعارة حسب نوع العضوية */}
             <div className="flex items-center gap-3 p-4 bg-gray-50 rounded-lg">
               <div className="p-2 bg-blue-100 rounded-lg">
                 <Book className="w-5 h-5 text-blue-600" />
